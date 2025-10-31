@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Passport\Bridge\Client;
 use Laravel\Passport\HasApiTokens;
 
 class Employee extends Authenticatable
@@ -60,6 +61,14 @@ class Employee extends Authenticatable
     public function getFullNameAttribute(): string
     {
         return "{$this->first_name} {$this->last_name}";
+    }
+
+    /**
+     * Find the user instance for the given username.
+     */
+    public function findForPassport(string $username, Client $client): Employee
+    {
+        return $this->where('email', $username)->orWhere('employee_code', $username)->first();
     }
 
     public function scopeVisible($query, $user)

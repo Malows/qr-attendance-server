@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'passport' => [
+        'login_endpoint' => env('APP_URL', 'http://localhost:8000') . '/oauth/token',
+        'users_client_id' => env('PASSPORT_USERS_CLIENT_ID'),
+        'users_client_secret' => env('PASSPORT_USERS_CLIENT_SECRET'),
+        'employees_client_id' => env('PASSPORT_EMPLOYEES_CLIENT_ID'),
+        'employees_client_secret' => env('PASSPORT_EMPLOYEES_CLIENT_SECRET'),
+    ],
+
 ];
