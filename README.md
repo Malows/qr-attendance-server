@@ -577,6 +577,43 @@ make migrate      # Migraciones
 make test         # Tests
 ```
 
+## 🔧 Comandos Artisan
+
+### Administración
+
+**Crear administrador (si no existe ninguno):**
+```bash
+php artisan admin:create
+
+# Con parámetros
+php artisan admin:create --email=admin@company.com --name="Super Admin" --password=securepass123
+
+# Interactivo (solicita datos)
+php artisan admin:create
+```
+
+### Internacionalización
+
+**Verificar traducciones:**
+```bash
+php artisan translate:check
+
+# Con idioma específico
+php artisan translate:check --lang=en
+
+# Con reporte detallado  
+php artisan translate:check --verbose
+```
+
+### OAuth
+
+**Instalar Passport:**
+```bash
+php artisan passport:install
+php artisan passport:client --password --name="Users Client"
+php artisan passport:client --password --name="Employees Client"
+```
+
 ## 💡 Casos de Uso
 
 1. **App Móvil**: Check-in/out con QR y geolocalización
