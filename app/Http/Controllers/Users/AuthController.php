@@ -57,6 +57,8 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request)
     {
+        // dump('AuthController@login called', $request);
+
         // In testing environment, use direct authentication
         if (app()->environment('testing')) {
             $user = User::where('email', $request->username)->first();
@@ -123,10 +125,10 @@ class AuthController extends Controller
             ]);
 
             $tokenData = json_decode((string) $response->getBody(), true);
-            
+
             // Get user data
             $user = User::where('email', $request->username)->first();
-            
+
             return response()->json([
                 'user' => $user,
                 'access_token' => $tokenData['access_token'],
@@ -140,7 +142,7 @@ class AuthController extends Controller
         } catch (\GuzzleHttp\Exception\ClientException $e) {
             $response = $e->getResponse();
             $body = json_decode($response->getBody(), true);
-            
+
             throw ValidationException::withMessages([
                 'username' => [$body['message'] ?? __('messages.login.invalid_credentials')],
             ]);

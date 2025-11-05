@@ -632,6 +632,58 @@ php artisan passport:client --password --name="Employees Client"
 - **Token Expiration**: Access tokens (6 horas), Refresh tokens (15 días)
 - **Client Credentials**: Clientes OAuth separados por contexto
 
+### CORS (Cross-Origin Resource Sharing)
+
+El sistema maneja CORS automáticamente para permitir peticiones desde diferentes dominios.
+
+**Configuración por defecto** (Desarrollo):
+```bash
+# En .env
+CORS_ALLOWED_ORIGINS=*
+```
+
+**Configuración para producción**:
+```bash
+# En .env - especificar dominios permitidos separados por comas
+CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
+```
+
+**Headers permitidos**:
+- Todos los headers de origen (`*`)
+- Authorization, Content-Type, X-Requested-With (exposed)
+- Credenciales habilitadas (`supports_credentials: true`)
+
+**Rutas protegidas por CORS**:
+- `api/*` - Todas las rutas de la API
+- `oauth/*` - Endpoints de autenticación OAuth
+
+**Solución de problemas CORS**:
+
+1. **Verificar configuración**:
+   ```bash
+   php artisan config:clear
+   php artisan cache:clear
+   ```
+
+2. **Verificar headers en la respuesta**:
+   - `Access-Control-Allow-Origin`
+   - `Access-Control-Allow-Methods`
+   - `Access-Control-Allow-Headers`
+
+3. **Problemas comunes**:
+   - **OPTIONS requests fallando**: Asegúrate de que el servidor responde a preflight requests
+   - **Credenciales bloqueadas**: Verifica que `supports_credentials` esté en `true`
+   - **Dominio no permitido**: Agrega el dominio a `CORS_ALLOWED_ORIGINS`
+
+4. **Testing CORS**:
+   ```bash
+   curl -H "Origin: http://localhost:3000" \
+        -H "Access-Control-Request-Method: POST" \
+        -H "Access-Control-Request-Headers: Content-Type,Authorization" \
+        -X OPTIONS \
+        http://localhost:8080/api/users/login
+   ```
+
 ### Control de Acceso
 - **Roles & Permisos**: Control de acceso granular con Spatie Permission (47 permisos)
 - **3 Niveles de Usuario**: Administrator, Manager, Supervisor
