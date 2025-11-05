@@ -5,6 +5,7 @@ use App\Http\Controllers\Users\AuthController;
 use App\Http\Controllers\Users\EmployeeController;
 use App\Http\Controllers\Users\LocationController;
 use App\Http\Controllers\Users\RoleController;
+use App\Http\Controllers\Users\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,10 +39,15 @@ Route::middleware(['auth:api', 'throttle:users-api'])->group(function () {
         'locations' => LocationController::class,
         'employees' => EmployeeController::class,
         'attendances' => AttendanceController::class,
+        'users' => UserController::class,
     ]);
 
     // Reset employee password (Administrators and Managers only)
     Route::post('employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword'])->name('employees.reset-password');
+    
+    // Restore and force delete users (soft deletes)
+    Route::post('users/{id}/restore', [UserController::class, 'restore'])->name('users.restore');
+    Route::delete('users/{id}/force', [UserController::class, 'forceDestroy'])->name('users.force-delete');
 });
 
 Route::middleware(['auth:api', 'throttle:users-api', 'role:administrator'])->group(function () {

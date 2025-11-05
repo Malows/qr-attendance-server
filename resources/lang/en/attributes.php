@@ -14,7 +14,7 @@ return [
 
     // User attributes
     'user_id' => 'user',
-    
+
     // Employee attributes
     'employee_id' => 'employee',
     'employee_code' => 'employee code',
@@ -46,14 +46,17 @@ return [
     'per_page' => 'per page',
     'page' => 'page',
     'sort_by' => 'sort by',
+    'sort_order' => 'sort order',
     'sort_direction' => 'sort direction',
-    
+    'search' => 'search',
+    'role' => 'role',
+
     // Role and permission attributes
     'roles' => 'roles',
     'permissions' => 'permissions',
     'role_ids' => 'role IDs',
     'permission_ids' => 'permission IDs',
-    
+
     // Additional attributes
     'username' => 'username',
 ];

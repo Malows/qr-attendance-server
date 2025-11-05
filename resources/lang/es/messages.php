@@ -52,6 +52,16 @@ return [
         'not_found' => 'Ubicación no encontrada.',
     ],
 
+    // User messages
+    'user' => [
+        'created' => 'Usuario creado exitosamente.',
+        'updated' => 'Usuario actualizado exitosamente.',
+        'deleted' => 'Usuario eliminado exitosamente.',
+        'restored' => 'Usuario restaurado exitosamente.',
+        'permanently_deleted' => 'Usuario eliminado permanentemente.',
+        'not_found' => 'Usuario no encontrado.',
+    ],
+
     // Role and permission messages
     'roles' => [
         'assigned' => 'Roles asignados exitosamente.',
