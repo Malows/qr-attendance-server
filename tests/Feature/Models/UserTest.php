@@ -18,7 +18,7 @@ test('user has fillable attributes', function () {
         'force_password_change',
     ];
 
-    $user = new User();
+    $user = new User;
     expect($user->getFillable())->toBe($fillable);
 });
 
@@ -28,7 +28,7 @@ test('user has hidden attributes', function () {
         'remember_token',
     ];
 
-    $user = new User();
+    $user = new User;
     expect($user->getHidden())->toBe($hidden);
 });
 
@@ -39,9 +39,9 @@ test('user has correct casts', function () {
         'force_password_change' => 'boolean',
     ];
 
-    $user = new User();
+    $user = new User;
     $casts = $user->getCasts();
-    
+
     foreach ($expectedCasts as $attribute => $cast) {
         expect($casts)->toHaveKey($attribute, $cast);
     }
@@ -93,7 +93,7 @@ test('user force_password_change is cast to boolean', function () {
 
 test('user email_verified_at is cast to datetime', function () {
     $user = User::factory()->create(['email_verified_at' => '2023-01-15 10:30:00']);
-    
+
     expect($user->email_verified_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
 });
 
@@ -106,7 +106,7 @@ test('user soft deletes work correctly', function () {
 
     // Should not be found in normal queries
     expect(User::find($userId))->toBeNull();
-    
+
     // Should be found in trashed queries
     expect(User::withTrashed()->find($userId))->not()->toBeNull();
     expect(User::onlyTrashed()->find($userId))->not()->toBeNull();
@@ -115,9 +115,9 @@ test('user soft deletes work correctly', function () {
 test('user can be assigned roles', function () {
     $user = User::factory()->create();
     $adminRole = Role::findByName('administrator', 'api');
-    
+
     $user->assignRole($adminRole);
-    
+
     expect($user->hasRole('administrator', 'api'))->toBeTrue();
     expect($user->getRoleNames())->toContain('administrator');
 });
@@ -125,9 +125,9 @@ test('user can be assigned roles', function () {
 test('user can have permissions through roles', function () {
     $user = User::factory()->create();
     $adminRole = Role::findByName('administrator', 'api');
-    
+
     $user->assignRole($adminRole);
-    
+
     expect($user->hasPermissionTo('view-users', 'api'))->toBeTrue();
     expect($user->hasPermissionTo('create-users', 'api'))->toBeTrue();
     expect($user->hasPermissionTo('edit-users', 'api'))->toBeTrue();
@@ -138,9 +138,9 @@ test('user can have multiple roles', function () {
     $user = User::factory()->create();
     $adminRole = Role::findByName('administrator', 'api');
     $supervisorRole = Role::findByName('supervisor', 'api');
-    
+
     $user->assignRole([$adminRole, $supervisorRole]);
-    
+
     expect($user->hasRole(['administrator', 'supervisor'], 'api'))->toBeTrue();
     expect($user->getRoleNames())->toContain('administrator');
     expect($user->getRoleNames())->toContain('supervisor');
@@ -149,13 +149,13 @@ test('user can have multiple roles', function () {
 test('user can check specific permissions', function () {
     $user = User::factory()->create();
     $supervisorRole = Role::findByName('supervisor', 'api');
-    
+
     $user->assignRole($supervisorRole);
-    
+
     // Supervisor has these permissions
     expect($user->hasPermissionTo('view-attendances', 'api'))->toBeTrue();
     expect($user->hasPermissionTo('create-attendances', 'api'))->toBeTrue();
-    
+
     // Supervisor doesn't have these permissions
     expect($user->hasPermissionTo('delete-attendances', 'api'))->toBeFalse();
     expect($user->hasPermissionTo('create-users', 'api'))->toBeFalse();
@@ -166,14 +166,14 @@ test('user can be created with force_password_change true', function () {
         'password' => null,
         'force_password_change' => true,
     ]);
-    
+
     expect($user->password)->toBeNull();
     expect($user->force_password_change)->toBeTrue();
 });
 
 test('user email must be unique', function () {
     $user1 = User::factory()->create(['email' => 'test@example.com']);
-    
+
     expect(function () {
         User::factory()->create(['email' => 'test@example.com']);
     })->toThrow(\Illuminate\Database\QueryException::class);
@@ -181,18 +181,18 @@ test('user email must be unique', function () {
 
 test('user uses api tokens trait', function () {
     $user = User::factory()->create();
-    
+
     expect(in_array(\Laravel\Passport\HasApiTokens::class, class_uses($user)))->toBeTrue();
 });
 
 test('user uses roles trait', function () {
     $user = User::factory()->create();
-    
+
     expect(in_array(\Spatie\Permission\Traits\HasRoles::class, class_uses($user)))->toBeTrue();
 });
 
 test('user uses soft deletes trait', function () {
     $user = User::factory()->create();
-    
+
     expect(in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, class_uses($user)))->toBeTrue();
 });

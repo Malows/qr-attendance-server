@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Users;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use App\Http\Requests\Users\Roles\AssignPermissionsRequest;
 use App\Http\Requests\Users\Roles\AssignRolesRequest;
 use App\Http\Requests\Users\Roles\RevokePermissionsRequest;
 use App\Http\Requests\Users\Roles\RevokeRolesRequest;
 use App\Http\Requests\Users\Roles\SyncRolesRequest;
 use App\Http\Requests\Users\Roles\ViewRolesRequest;
+use App\Models\User;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {

@@ -18,7 +18,7 @@ beforeEach(function () {
     // Create admin user for testing
     $this->admin = User::factory()->create();
     $this->admin->assignRole($adminRole);
-    
+
     // Authenticate user with Passport
     Passport::actingAs($this->admin, [], 'api');
 });

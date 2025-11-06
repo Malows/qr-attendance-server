@@ -288,7 +288,7 @@ test('employee can filter attendances by start_date', function () {
     Passport::actingAs($this->employee, [], 'employee');
 
     // Filter to only get recent attendance
-    $response = $this->getJson('/api/employees/attendances?start_date=' . now()->subDays(5)->toDateString());
+    $response = $this->getJson('/api/employees/attendances?start_date='.now()->subDays(5)->toDateString());
 
     $response->assertStatus(200)
         ->assertJsonCount(1);
@@ -316,7 +316,7 @@ test('employee can filter attendances by end_date', function () {
     Passport::actingAs($this->employee, [], 'employee');
 
     // Filter to only get old attendance
-    $response = $this->getJson('/api/employees/attendances?end_date=' . now()->subDays(5)->toDateString());
+    $response = $this->getJson('/api/employees/attendances?end_date='.now()->subDays(5)->toDateString());
 
     $response->assertStatus(200)
         ->assertJsonCount(1);

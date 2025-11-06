@@ -44,7 +44,7 @@ Route::middleware(['auth:api', 'throttle:users-api'])->group(function () {
 
     // Reset employee password (Administrators and Managers only)
     Route::post('employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword'])->name('employees.reset-password');
-    
+
     // Restore and force delete users (soft deletes)
     Route::post('users/{id}/restore', [UserController::class, 'restore'])->name('users.restore');
     Route::delete('users/{id}/force', [UserController::class, 'forceDestroy'])->name('users.force-delete');

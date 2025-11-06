@@ -6,14 +6,14 @@ use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
     // Crear directorios temporales para tests
-    $this->tempDir = sys_get_temp_dir() . '/translate_test_' . uniqid();
+    $this->tempDir = sys_get_temp_dir().'/translate_test_'.uniqid();
     File::makeDirectory($this->tempDir, 0755, true);
-    
-    $this->langDir = $this->tempDir . '/lang';
-    File::makeDirectory($this->langDir . '/es', 0755, true);
-    File::makeDirectory($this->langDir . '/en', 0755, true);
-    
-    $this->phpFilesDir = $this->tempDir . '/php';
+
+    $this->langDir = $this->tempDir.'/lang';
+    File::makeDirectory($this->langDir.'/es', 0755, true);
+    File::makeDirectory($this->langDir.'/en', 0755, true);
+
+    $this->phpFilesDir = $this->tempDir.'/php';
     File::makeDirectory($this->phpFilesDir, 0755, true);
 });
 
@@ -26,9 +26,9 @@ afterEach(function () {
 
 test('translate check command runs without options', function () {
     $exitCode = Artisan::call('translate:check');
-    
+
     expect($exitCode)->toBe(0);
-    
+
     $output = Artisan::output();
     expect($output)->toContain('🌐 Checking translation usage...');
     expect($output)->toContain('📊 Translation usage summary:');
@@ -37,9 +37,9 @@ test('translate check command runs without options', function () {
 
 test('translate check command runs with missing option', function () {
     $exitCode = Artisan::call('translate:check', ['--missing' => true]);
-    
+
     expect($exitCode)->toBe(0);
-    
+
     $output = Artisan::output();
     expect($output)->toContain('🌐 Checking translation usage...');
     expect($output)->toContain('🔍 Checking for missing translation keys...');
@@ -59,22 +59,22 @@ test('translate check command runs with missing option', function () {
 // }';
 //     File::put($phpFileName, $phpContent);
 //     $exitCode = Artisan::call('translate:check', ['--missing' => true]);
-    
+
 //     expect($exitCode)->toBe(0);
-    
+
 //     $output = Artisan::output();
 //     expect($output)->toContain('❌ Missing keys');
 //     expect($output)->toContain('missing.key.that.does.not.exist');
-    
+
 //     // Limpiar archivo temporal
 //     File::delete($phpFileName);
 // });
 
 test('command shows correct translation coverage percentage', function () {
     $exitCode = Artisan::call('translate:check');
-    
+
     expect($exitCode)->toBe(0);
-    
+
     $output = Artisan::output();
     expect($output)->toContain('📈 Translation coverage:');
     expect($output)->toContain('%');
@@ -94,18 +94,18 @@ class TestController {
     }
 }';
     File::put($phpFileName, $phpContent);
-    
+
     $exitCode = Artisan::call('translate:check');
-    
+
     expect($exitCode)->toBe(0);
-    
+
     $output = Artisan::output();
-    
+
     // Verificar que muestra advertencia de baja cobertura si es necesario
     if (str_contains($output, '⚠️')) {
         expect($output)->toContain('⚠️  Consider translating more messages');
     }
-    
+
     // Limpiar archivo temporal
     File::delete($phpFileName);
 });
@@ -124,18 +124,18 @@ class TestController {
     File::put($phpFileName, $phpContent);
 
     $exitCode = Artisan::call('translate:check', ['--missing' => true]);
-    
+
     expect($exitCode)->toBe(0);
-    
+
     $output = Artisan::output();
-    
+
     // Si las claves existen, no deberían aparecer como faltantes
     if (str_contains($output, 'validation.required') || str_contains($output, 'messages.success')) {
         expect($output)->toContain('❌ Missing keys');
     } else {
         expect($output)->toContain('✅ All keys found');
     }
-    
+
     // Limpiar archivo temporal
     File::delete($phpFileName);
 });
@@ -143,27 +143,27 @@ class TestController {
 test('command handles non-existent language files gracefully', function () {
     // El comando debería manejar archivos de idioma faltantes sin fallar
     $exitCode = Artisan::call('translate:check', ['--missing' => true]);
-    
+
     expect($exitCode)->toBe(0);
-    
+
     $output = Artisan::output();
     expect($output)->toContain('✅ Translation check completed!');
 });
 
 test('command signature is correct', function () {
-    $command = new TranslateMessages();
-    
+    $command = new TranslateMessages;
+
     expect($command->getName())->toBe('translate:check');
     expect($command->getDescription())->toBe('Check and validate translation keys usage across the application');
 });
 
 test('command detects existing translation keys correctly', function () {
     $exitCode = Artisan::call('translate:check', ['--missing' => true]);
-    
+
     expect($exitCode)->toBe(0);
-    
+
     $output = Artisan::output();
-    
+
     // Verificar que no marca como faltantes las claves que existen
     expect($output)->not->toContain('validation.required');
     expect($output)->not->toContain('messages.login.success');
@@ -172,11 +172,11 @@ test('command detects existing translation keys correctly', function () {
 
 test('command provides useful output format', function () {
     $exitCode = Artisan::call('translate:check', ['--missing' => true]);
-    
+
     expect($exitCode)->toBe(0);
-    
+
     $output = Artisan::output();
-    
+
     // Verificar que tiene emojis y formato legible
     expect($output)->toContain('🌐');
     expect($output)->toContain('🔍');
@@ -192,13 +192,13 @@ test('command can handle empty php files', function () {
     File::put($phpFileName, '<?php');
 
     $exitCode = Artisan::call('translate:check');
-    
+
     expect($exitCode)->toBe(0);
-    
+
     // No debería fallar con archivos vacíos
     $output = Artisan::output();
     expect($output)->toContain('✅ Translation check completed!');
-    
+
     // Limpiar archivo temporal
     File::delete($phpFileName);
 });
@@ -216,14 +216,14 @@ class TestController {
     File::put($phpFileName, $phpContent);
 
     $exitCode = Artisan::call('translate:check', ['--missing' => true]);
-    
+
     expect($exitCode)->toBe(0);
-    
+
     $output = Artisan::output();
-    
+
     // Esta clave debería existir y no aparecer como faltante
     expect($output)->not->toContain('validation.location_id.required');
-    
+
     // Limpiar archivo temporal
     File::delete($phpFileName);
 });

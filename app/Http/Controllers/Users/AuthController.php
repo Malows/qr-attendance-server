@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Users;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Users\UpdatePasswordRequest;
-use App\Http\Requests\RefreshTokenRequest;
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RefreshTokenRequest;
+use App\Http\Requests\Users\UpdatePasswordRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -72,7 +72,7 @@ class AuthController extends Controller
             // Handle force_password_change case
             if ($user->force_password_change) {
                 // Allow login without valid password for password reset flow
-                if (!$request->password || $user->password === null || empty($request->password)) {
+                if (! $request->password || $user->password === null || empty($request->password)) {
                     $tokenResult = $user->createToken('user_token');
 
                     return response()->json([
@@ -110,7 +110,7 @@ class AuthController extends Controller
         }
 
         // Use OAuth password grant for production
-        $http = new \GuzzleHttp\Client();
+        $http = new \GuzzleHttp\Client;
 
         try {
             $response = $http->post(config('services.passport.login_endpoint'), [

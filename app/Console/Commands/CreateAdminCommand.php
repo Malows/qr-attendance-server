@@ -33,17 +33,19 @@ class CreateAdminCommand extends Command
     {
         // Verificar si ya existe un administrador
         $adminRole = Role::where('name', 'administrator')->where('guard_name', 'api')->first();
-        
-        if (!$adminRole) {
+
+        if (! $adminRole) {
             $this->error('❌ El rol "administrator" no existe. Ejecuta primero: php artisan db:seed --class=RolePermissionSeeder');
+
             return Command::FAILURE;
         }
 
         $existingAdmins = User::role('administrator', 'api')->count();
-        
+
         if ($existingAdmins > 0) {
             $this->info("✅ Ya existe(n) {$existingAdmins} administrador(es) en el sistema.");
             $this->info('No se creará un nuevo administrador.');
+
             return Command::SUCCESS;
         }
 
@@ -52,10 +54,11 @@ class CreateAdminCommand extends Command
         // Obtener datos del administrador
         $email = $this->option('email') ?: $this->ask('Email del administrador', 'admin@example.com');
         $name = $this->option('name') ?: $this->ask('Nombre del administrador', 'Administrator');
-        
+
         // Verificar si el email ya existe
         if (User::where('email', $email)->exists()) {
             $this->error("❌ Ya existe un usuario con el email: {$email}");
+
             return Command::FAILURE;
         }
 
@@ -64,16 +67,18 @@ class CreateAdminCommand extends Command
             $password = $this->option('password');
         } else {
             $password = $this->secret('Contraseña del administrador (mínimo 8 caracteres)');
-            
+
             if (strlen($password) < 8) {
                 $this->error('❌ La contraseña debe tener al menos 8 caracteres.');
+
                 return Command::FAILURE;
             }
-            
+
             $confirmPassword = $this->secret('Confirmar contraseña');
-            
+
             if ($password !== $confirmPassword) {
                 $this->error('❌ Las contraseñas no coinciden.');
+
                 return Command::FAILURE;
             }
         }
@@ -102,7 +107,7 @@ class CreateAdminCommand extends Command
                     ['Nombre', $admin->name],
                     ['Email', $admin->email],
                     ['Rol', 'Administrator'],
-                    ['Permisos', $admin->getAllPermissions()->count() . ' permisos'],
+                    ['Permisos', $admin->getAllPermissions()->count().' permisos'],
                 ]
             );
             $this->info('');
@@ -111,7 +116,8 @@ class CreateAdminCommand extends Command
             return Command::SUCCESS;
 
         } catch (\Exception $e) {
-            $this->error('❌ Error al crear el administrador: ' . $e->getMessage());
+            $this->error('❌ Error al crear el administrador: '.$e->getMessage());
+
             return Command::FAILURE;
         }
     }

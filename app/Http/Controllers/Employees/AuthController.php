@@ -10,11 +10,11 @@ use App\Traits\HasTranslatedResponses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
-use Laravel\Passport\Bridge\RefreshToken;
 
 class AuthController extends Controller
 {
     use HasTranslatedResponses;
+
     /**
      * Login employee with email and password
      * Employees authenticate separately from Users using employee guard
@@ -45,10 +45,10 @@ class AuthController extends Controller
             // Special handling for force_password_change
             if ($employee->force_password_change) {
                 // Allow login without password for password reset flow
-                if (!$request->password) {
+                if (! $request->password) {
                     // Create a temporary token for password change
                     $tokenResult = $employee->createToken('employee_token');
-                    
+
                     return response()->json([
                         'employee' => $employee,
                         'access_token' => $tokenResult->accessToken,
@@ -85,7 +85,7 @@ class AuthController extends Controller
         }
 
         // Use OAuth password grant for production
-        $http = new \GuzzleHttp\Client();
+        $http = new \GuzzleHttp\Client;
 
         try {
             $response = $http->post(config('services.passport.login_endpoint'), [
@@ -101,7 +101,7 @@ class AuthController extends Controller
             ]);
 
             $tokenData = json_decode((string) $response->getBody(), true);
-            
+
             return response()->json([
                 'employee' => $employee,
                 'access_token' => $tokenData['access_token'],
@@ -115,7 +115,7 @@ class AuthController extends Controller
         } catch (\GuzzleHttp\Exception\ClientException $e) {
             $response = $e->getResponse();
             $body = json_decode($response->getBody(), true);
-            
+
             throw ValidationException::withMessages([
                 'username' => [$body['message'] ?? __('messages.login.invalid_credentials')],
             ]);

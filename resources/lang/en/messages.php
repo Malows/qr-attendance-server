@@ -10,11 +10,11 @@ return [
         'password_change_required' => 'Password change required.',
         'inactive_employee' => 'Employee account is inactive.',
     ],
-    
+
     'logout' => [
         'success' => 'Successfully logged out.',
     ],
-    
+
     'password' => [
         'updated' => 'Password updated successfully.',
         'reset' => 'Password reset successfully.',
@@ -68,7 +68,7 @@ return [
         'revoked' => 'Roles revoked successfully.',
         'synced' => 'Roles synchronized successfully.',
     ],
-    
+
     'permissions' => [
         'assigned' => 'Permissions assigned successfully.',
         'revoked' => 'Permissions revoked successfully.',

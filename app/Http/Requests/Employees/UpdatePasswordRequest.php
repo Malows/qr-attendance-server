@@ -14,7 +14,7 @@ class UpdatePasswordRequest extends FormRequest
     public function rules(): array
     {
         $employee = $this->user('employee');
-        
+
         return [
             'current_password' => $employee->force_password_change ? 'nullable' : 'required|string|current_password:employee',
             'new_password' => 'required|string|min:8|confirmed',

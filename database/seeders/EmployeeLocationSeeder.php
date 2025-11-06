@@ -3,9 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Employee;
-use App\Models\Location;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class EmployeeLocationSeeder extends Seeder
@@ -31,7 +29,7 @@ class EmployeeLocationSeeder extends Seeder
                     $locationsToAssign = $user->locations->random(
                         min($user->locations->count(), random_int(1, 3))
                     );
-                    
+
                     $employee->locations()->attach($locationsToAssign->pluck('id')->toArray());
                 }
             }

@@ -7,22 +7,22 @@ use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
-    
-    $this->policy = new EmployeePolicy();
-    
+
+    $this->policy = new EmployeePolicy;
+
     // Create test users with different roles
     $this->adminUser = User::factory()->create();
     $adminRole = Role::findByName('administrator', 'api');
     $this->adminUser->assignRole($adminRole);
-    
+
     $this->supervisorUser = User::factory()->create();
     $supervisorRole = Role::findByName('supervisor', 'api');
     $this->supervisorUser->assignRole($supervisorRole);
-    
+
     $this->regularUser = User::factory()->create();
     $regularRole = Role::findByName('supervisor', 'api');
     $this->regularUser->assignRole($regularRole);
-    
+
     // Create employees
     $this->ownEmployee = Employee::factory()->create(['user_id' => $this->regularUser->id]);
     $this->otherEmployee = Employee::factory()->create(['user_id' => $this->supervisorUser->id]);

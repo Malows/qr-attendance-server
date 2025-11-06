@@ -23,14 +23,14 @@ class TranslateMessages extends Command
 
     /**
      * Path to controllers files.
-     * 
+     *
      * @var string
      */
     private $controllersPath = 'Http/Controllers';
 
     /**
      * Path to requests files.
-     * 
+     *
      * @var string
      */
     private $requestsPath = 'Http/Requests';
@@ -41,53 +41,53 @@ class TranslateMessages extends Command
     public function handle()
     {
         $this->info('🌐 Checking translation usage...');
-        
+
         if ($this->option('missing')) {
             $this->checkMissingTranslations();
         }
-        
+
         $this->checkTranslationUsage();
-        
+
         $this->info('✅ Translation check completed!');
     }
-    
+
     private function checkMissingTranslations()
     {
         $this->info('🔍 Checking for missing translation keys...');
-        
+
         $patterns = [
             '__\([\'"]([^\'"]+)[\'"]\)',
             '@lang\([\'"]([^\'"]+)[\'"]\)',
         ];
-        
+
         $usedKeys = [];
         $files = $this->getPhpFiles();
-        
+
         foreach ($files as $file) {
             $content = File::get($file);
-            
+
             foreach ($patterns as $pattern) {
-                if (preg_match_all('/' . $pattern . '/', $content, $matches)) {
+                if (preg_match_all('/'.$pattern.'/', $content, $matches)) {
                     foreach ($matches[1] as $key) {
                         $usedKeys[] = $key;
                     }
                 }
             }
         }
-        
+
         $usedKeys = array_unique($usedKeys);
-        
+
         $langFiles = [
             'es' => resource_path('lang/es'),
             'en' => resource_path('lang/en'),
         ];
-        
+
         foreach ($langFiles as $locale => $path) {
             $this->info("📚 Checking {$locale} translations...");
             $missing = [];
-            
+
             foreach ($usedKeys as $key) {
-                if (!$this->keyExists($key, $path)) {
+                if (! $this->keyExists($key, $path)) {
                     $missing[] = $key;
                 }
             }
@@ -102,38 +102,38 @@ class TranslateMessages extends Command
             }
         }
     }
-    
+
     private function checkTranslationUsage()
     {
         $this->info('📊 Translation usage summary:');
-        
+
         // Count hardcoded strings that could be translated
         $requestFiles = glob(app_path("{$this->requestsPath}/**/*.php"));
         $controllerFiles = glob(app_path("{$this->controllersPath}/**/*.php"));
-        
+
         $hardcodedCount = 0;
         $translatedCount = 0;
-        
+
         foreach (array_merge($requestFiles, $controllerFiles) as $file) {
             $content = File::get($file);
-            
+
             // Count __() usage
             $translatedCount += preg_match_all('/__\(/', $content);
-            
+
             // Count potential hardcoded messages (simple heuristic)
             $hardcodedCount += preg_match_all('/[\'"][A-Z][a-zA-Z\s]{10,}[\'"]\s*[,\]]/', $content);
         }
-        
+
         $total = $hardcodedCount + $translatedCount;
         $percentage = $total > 0 ? round(($translatedCount / $total) * 100, 2) : 0;
-        
+
         $this->info("📈 Translation coverage: {$percentage}% ({$translatedCount}/{$total})");
-        
+
         if ($percentage < 80) {
-            $this->warn("⚠️  Consider translating more messages for better internationalization");
+            $this->warn('⚠️  Consider translating more messages for better internationalization');
         }
     }
-    
+
     private function getPhpFiles()
     {
         return array_merge(
@@ -142,27 +142,27 @@ class TranslateMessages extends Command
             glob(resource_path('views/**/*.php')),
         );
     }
-    
+
     private function keyExists($key, $langPath)
     {
         $parts = explode('.', $key);
         $file = $parts[0];
-        $filePath = $langPath . '/' . $file . '.php';
-        
-        if (!File::exists($filePath)) {
+        $filePath = $langPath.'/'.$file.'.php';
+
+        if (! File::exists($filePath)) {
             return false;
         }
-        
+
         $translations = include $filePath;
         $current = $translations;
-        
+
         for ($i = 1; $i < count($parts); $i++) {
-            if (!isset($current[$parts[$i]])) {
+            if (! isset($current[$parts[$i]])) {
                 return false;
             }
             $current = $current[$parts[$i]];
         }
-        
+
         return true;
     }
 }

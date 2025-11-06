@@ -152,7 +152,7 @@ test('command assigns all permissions to created admin', function () {
     // Assert: Admin has all permissions
     $admin = User::where('email', 'admin@test.com')->first();
     $allPermissions = Permission::where('guard_name', 'api')->get();
-    
+
     foreach ($allPermissions as $permission) {
         expect($admin->hasPermissionTo($permission))->toBeTrue();
     }

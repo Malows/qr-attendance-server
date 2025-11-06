@@ -187,7 +187,7 @@ test('reset employee password successfully', function () {
     $admin = User::factory()->create();
     $adminRole = Role::findByName('administrator', 'api');
     $admin->assignRole($adminRole);
-    
+
     // Create an employee with a password that belongs to the admin
     $employee = Employee::factory()->create([
         'password' => Hash::make('original_password'),
@@ -232,7 +232,7 @@ test('reset employee password with non-existent employee', function () {
     // Act: Try to reset password for non-existent employee
     $response = $this
         ->actingAs($admin, 'api')
-        ->postJson("/api/users/employees/99999/reset-password");
+        ->postJson('/api/users/employees/99999/reset-password');
 
     // Assert: Not found response
     $response->assertStatus(404);

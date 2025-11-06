@@ -4,31 +4,30 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\User;
 use App\Policies\AttendancePolicy;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
-    
-    $this->policy = new AttendancePolicy();
-    
+
+    $this->policy = new AttendancePolicy;
+
     // Create test users with different roles
     $this->adminUser = User::factory()->create();
     $adminRole = Role::findByName('administrator', 'api');
     $this->adminUser->assignRole($adminRole);
-    
+
     $this->supervisorUser = User::factory()->create();
     $supervisorRole = Role::findByName('supervisor', 'api');
     $this->supervisorUser->assignRole($supervisorRole);
-    
+
     $this->regularUser = User::factory()->create();
     $regularRole = Role::findByName('supervisor', 'api'); // Default role for users
     $this->regularUser->assignRole($regularRole);
-    
+
     // Create employees
     $this->ownEmployee = Employee::factory()->create(['user_id' => $this->regularUser->id]);
     $this->otherEmployee = Employee::factory()->create(['user_id' => $this->supervisorUser->id]);
-    
+
     // Create attendances
     $this->ownAttendance = Attendance::factory()->create(['employee_id' => $this->ownEmployee->id]);
     $this->otherAttendance = Attendance::factory()->create(['employee_id' => $this->otherEmployee->id]);
@@ -111,7 +110,7 @@ test('delete denies user without delete-attendances permission', function () {
 test('restore only allows admins with delete-attendances permission', function () {
     expect($this->policy->restore($this->adminUser, $this->ownAttendance))->toBeTrue();
     expect($this->policy->restore($this->supervisorUser, $this->ownAttendance))->toBeFalse();
-    
+
     $userWithoutPermission = User::factory()->create();
     expect($this->policy->restore($userWithoutPermission, $this->ownAttendance))->toBeFalse();
 });
@@ -119,7 +118,7 @@ test('restore only allows admins with delete-attendances permission', function (
 test('forceDelete only allows admins with delete-attendances permission', function () {
     expect($this->policy->forceDelete($this->adminUser, $this->ownAttendance))->toBeTrue();
     expect($this->policy->forceDelete($this->supervisorUser, $this->ownAttendance))->toBeFalse();
-    
+
     $userWithoutPermission = User::factory()->create();
     expect($this->policy->forceDelete($userWithoutPermission, $this->ownAttendance))->toBeFalse();
 });

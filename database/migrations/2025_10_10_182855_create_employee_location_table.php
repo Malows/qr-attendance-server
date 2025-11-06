@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('employee_id')->constrained()->onDelete('cascade');
             $table->foreignId('location_id')->constrained()->onDelete('cascade');
             $table->timestamps();
-            
+
             // Unique constraint to prevent duplicate assignments
             $table->unique(['employee_id', 'location_id']);
         });
