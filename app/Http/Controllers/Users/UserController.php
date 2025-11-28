@@ -7,7 +7,9 @@ use App\Http\Requests\Users\Users\IndexRequest;
 use App\Http\Requests\Users\Users\StoreRequest;
 use App\Http\Requests\Users\Users\UpdateRequest;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
@@ -16,7 +18,7 @@ class UserController extends Controller
      */
     public function index(IndexRequest $request)
     {
-        $query = User::query();
+        $query = User::query()->with(['roles:id,name']);
 
         // Search by name or email
         if ($request->has('search')) {
@@ -55,15 +57,12 @@ class UserController extends Controller
             'email_verified_at' => now(),
         ]);
 
-        // Assign default supervisor role if no role specified
-        if ($request->has('role')) {
-            $user->assignRole($request->role);
-        } else {
-            $user->assignRole('supervisor');
-        }
+        // Set guard for role operations
+        $roleName = $request->input('role', 'supervisor');
+        $user->assignRole(Role::findByName($roleName, 'api'));
 
         return response()->json([
-            'user' => $user->load('roles'),
+            'user' => $user->load('roles:id,name'),
             'message' => __('messages.user.created'),
         ], 201);
     }
@@ -71,10 +70,12 @@ class UserController extends Controller
     /**
      * Display the specified user.
      */
-    public function show(User $user)
+    public function show(Request $request, User $user)
     {
+        $this->authorize('view', $user);
+
         return response()->json([
-            'user' => $user->load(['roles', 'permissions']),
+            'user' => $user->load(['roles:id,name', 'permissions:id,name']),
         ]);
     }
 
@@ -94,7 +95,7 @@ class UserController extends Controller
         $user->save();
 
         return response()->json([
-            'user' => $user->load('roles'),
+            'user' => $user->load('roles:id,name'),
             'message' => __('messages.user.updated'),
         ]);
     }
@@ -102,8 +103,10 @@ class UserController extends Controller
     /**
      * Remove the specified user (soft delete).
      */
-    public function destroy(User $user)
+    public function destroy(Request $request, User $user)
     {
+        $this->authorize('delete', $user);
+
         $user->delete();
 
         return response()->json([
@@ -114,9 +117,11 @@ class UserController extends Controller
     /**
      * Restore a soft-deleted user.
      */
-    public function restore($id)
+    public function restore(Request $request, $id)
     {
         $user = User::withTrashed()->findOrFail($id);
+        $this->authorize('restore', $user);
+
         $user->restore();
 
         return response()->json([
@@ -128,9 +133,11 @@ class UserController extends Controller
     /**
      * Permanently delete a user.
      */
-    public function forceDestroy($id)
+    public function forceDestroy(Request $request, $id)
     {
         $user = User::withTrashed()->findOrFail($id);
+        $this->authorize('forceDelete', $user);
+
         $user->forceDelete();
 
         return response()->json([
