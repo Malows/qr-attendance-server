@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Validation\ValidationException;
 use Exception;
@@ -106,16 +107,17 @@ class AuthController extends Controller
                 ]);
             }
 
-            $response = Http::post(config('services.passport.login_endpoint'), [
-                'form_params' => [
+            $url = config('services.passport.login_endpoint');
+            $body = [
                     'grant_type' => 'password',
                     'client_id' => config('services.passport.users_client_id'),
                     'client_secret' => config('services.passport.users_client_secret'),
                     'username' => $request->username,
                     'password' => $request->password,
                     'scope' => '',
-                ],
-            ]);
+            ];
+
+            $response = Http::asForm()->post($url, $body);
 
             $tokenData = $response->throw()->json();
 
@@ -132,6 +134,7 @@ class AuthController extends Controller
                 'message' => __('messages.login.success'),
             ]);
         } catch (Exception $e) {
+            Log::error('Login failed', ['error' => $e->getMessage()]);
             $message = $e instanceof RequestException ? $e->response->json() : __('messages.login.invalid_credentials');
             throw ValidationException::withMessages([
                 'username' => [$message],
