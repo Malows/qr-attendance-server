@@ -22,11 +22,7 @@ test('admin can list all employees', function () {
 
     $response->assertStatus(200)
         ->assertJsonStructure([
-            'data' => [
-                '*' => ['id', 'first_name', 'last_name', 'email', 'employee_code', 'is_active'],
-            ],
-            'links',
-            'meta',
+            '*' => ['id', 'first_name', 'last_name', 'email', 'employee_code', 'is_active'],
         ]);
 });
 
@@ -98,10 +94,8 @@ test('admin can view a specific employee', function () {
 
     $response->assertStatus(200)
         ->assertJson([
-            'data' => [
-                'id' => $employee->id,
-                'email' => $employee->email,
-            ],
+            'id' => $employee->id,
+            'email' => $employee->email,
         ]);
 });
 
@@ -178,7 +172,7 @@ test('admin can filter active employees', function () {
 
     $response->assertStatus(200);
 
-    $data = $response->json('data');
+    $data = $response->json();
     expect($data)->each(fn ($employee) => $employee->is_active->toBeTrue());
 });
 

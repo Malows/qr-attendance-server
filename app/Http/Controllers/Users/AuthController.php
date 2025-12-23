@@ -7,13 +7,13 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RefreshTokenRequest;
 use App\Http\Requests\Users\UpdatePasswordRequest;
 use App\Models\User;
+use Exception;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Validation\ValidationException;
-use Exception;
 
 class AuthController extends Controller
 {
@@ -109,12 +109,12 @@ class AuthController extends Controller
 
             $url = config('services.passport.login_endpoint');
             $body = [
-                    'grant_type' => 'password',
-                    'client_id' => config('services.passport.users_client_id'),
-                    'client_secret' => config('services.passport.users_client_secret'),
-                    'username' => $request->username,
-                    'password' => $request->password,
-                    'scope' => '',
+                'grant_type' => 'password',
+                'client_id' => config('services.passport.users_client_id'),
+                'client_secret' => config('services.passport.users_client_secret'),
+                'username' => $request->username,
+                'password' => $request->password,
+                'scope' => '',
             ];
 
             $response = Http::asForm()->post($url, $body);

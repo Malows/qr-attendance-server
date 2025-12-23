@@ -13,6 +13,7 @@ class UpdateRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->route('user');
+
         return $this->user()->can('update', $user);
     }
 

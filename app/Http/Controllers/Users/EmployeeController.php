@@ -35,13 +35,7 @@ class EmployeeController extends Controller
             $query->where('is_active', $request->boolean('is_active'));
         }
 
-        $employees = $query->get();
-
-        return response()->json([
-            'data' => $employees,
-            'links' => [],
-            'meta' => [],
-        ]);
+        return response()->json($query->get());
     }
 
     /**
@@ -65,7 +59,7 @@ class EmployeeController extends Controller
 
         $employee->load('attendances');
 
-        return response()->json(['data' => $employee]);
+        return response()->json($employee);
     }
 
     /**

@@ -242,7 +242,6 @@ test('users can be sorted by different fields', function () {
     expect($data[0]['name'])->toBe('Albert');
 });
 
-
 test('force password change flag can be set on user creation', function () {
     $response = $this->actingAs($this->admin, 'api')
         ->postJson('/api/users/users', [
