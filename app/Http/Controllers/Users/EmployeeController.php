@@ -17,7 +17,7 @@ class EmployeeController extends Controller
     public function index(IndexRequest $request)
     {
         $user = $request->user();
-        $query = Employee::query()->visible($user);
+        $query = Employee::query()->visible($user)->with(['locations']);
 
         // Search functionality
         if ($request->has('search')) {
@@ -57,7 +57,7 @@ class EmployeeController extends Controller
     {
         $this->authorize('view', $employee);
 
-        $employee->load('attendances');
+        $employee->load(['attendances', 'locations']);
 
         return response()->json($employee);
     }

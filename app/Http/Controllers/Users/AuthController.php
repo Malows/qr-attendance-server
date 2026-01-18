@@ -188,7 +188,8 @@ class AuthController extends Controller
      */
     public function user(Request $request)
     {
-        return response()->json($request->user());
+        $user = $request->user('api')->load('roles:id,name');
+        return response()->json($user);
     }
 
     /**
