@@ -24,8 +24,10 @@ class AttendanceFactory extends Factory
             'location_id' => \App\Models\Location::factory(),
             'check_in' => $checkIn,
             'check_out' => $checkOut,
-            'latitude' => fake()->latitude(),
-            'longitude' => fake()->longitude(),
+            'check_in_latitude' => fake()->latitude(),
+            'check_in_longitude' => fake()->longitude(),
+            'check_out_latitude' => $checkOut ? fake()->latitude() : null,
+            'check_out_longitude' => $checkOut ? fake()->longitude() : null,
             'notes' => fake()->optional()->sentence(),
         ];
     }

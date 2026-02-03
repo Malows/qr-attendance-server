@@ -17,8 +17,8 @@ test('attendance can be created with factory', function () {
     expect($attendance->check_in)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
     expect($attendance->employee_id)->toBeInt();
     expect($attendance->location_id)->toBeInt();
-    expect($attendance->latitude)->toBeString(); // Decimal cast returns string
-    expect($attendance->longitude)->toBeString(); // Decimal cast returns string
+    expect($attendance->check_in_latitude)->toBeString(); // Decimal cast returns string
+    expect($attendance->check_in_longitude)->toBeString(); // Decimal cast returns string
 });
 
 test('attendance belongs to employee', function () {
@@ -43,8 +43,10 @@ test('attendance has correct fillable attributes', function () {
         'location_id',
         'check_in',
         'check_out',
-        'latitude',
-        'longitude',
+        'check_in_latitude',
+        'check_in_longitude',
+        'check_out_latitude',
+        'check_out_longitude',
         'notes',
     ];
 
@@ -57,8 +59,10 @@ test('attendance has correct casts', function () {
     $expectedCasts = [
         'check_in' => 'datetime',
         'check_out' => 'datetime',
-        'latitude' => 'decimal:7',
-        'longitude' => 'decimal:7',
+        'check_in_latitude' => 'decimal:7',
+        'check_in_longitude' => 'decimal:7',
+        'check_out_latitude' => 'decimal:7',
+        'check_out_longitude' => 'decimal:7',
     ];
 
     $attendance = new Attendance;
@@ -69,18 +73,18 @@ test('attendance has correct casts', function () {
     }
 });
 
-test('attendance latitude is cast to decimal', function () {
-    $attendance = Attendance::factory()->create(['latitude' => 40.7128]);
+test('attendance check-in latitude is cast to decimal', function () {
+    $attendance = Attendance::factory()->create(['check_in_latitude' => 40.7128]);
 
-    expect($attendance->latitude)->toBeString(); // Decimal cast returns string
-    expect((string) $attendance->latitude)->toBe('40.7128000');
+    expect($attendance->check_in_latitude)->toBeString(); // Decimal cast returns string
+    expect((string) $attendance->check_in_latitude)->toBe('40.7128000');
 });
 
-test('attendance longitude is cast to decimal', function () {
-    $attendance = Attendance::factory()->create(['longitude' => -74.0060]);
+test('attendance check-in longitude is cast to decimal', function () {
+    $attendance = Attendance::factory()->create(['check_in_longitude' => -74.0060]);
 
-    expect($attendance->longitude)->toBeString(); // Decimal cast returns string
-    expect((string) $attendance->longitude)->toBe('-74.0060000');
+    expect($attendance->check_in_longitude)->toBeString(); // Decimal cast returns string
+    expect((string) $attendance->check_in_longitude)->toBe('-74.0060000');
 });
 
 test('attendance total_hours attribute calculates hours correctly', function () {
@@ -189,8 +193,10 @@ test('attendance can be created with all fillable attributes', function () {
         'location_id' => $location->id,
         'check_in' => '2023-01-15 09:00:00',
         'check_out' => '2023-01-15 17:00:00',
-        'latitude' => 40.7128,
-        'longitude' => -74.0060,
+        'check_in_latitude' => 40.7128,
+        'check_in_longitude' => -74.0060,
+        'check_out_latitude' => 40.7130,
+        'check_out_longitude' => -74.0062,
         'notes' => 'Regular workday',
     ];
 
@@ -200,17 +206,23 @@ test('attendance can be created with all fillable attributes', function () {
     expect($attendance->location_id)->toBe($location->id);
     expect($attendance->check_in->format('Y-m-d H:i:s'))->toBe('2023-01-15 09:00:00');
     expect($attendance->check_out->format('Y-m-d H:i:s'))->toBe('2023-01-15 17:00:00');
-    expect($attendance->latitude)->toBe('40.7128000'); // Decimal cast returns string
-    expect($attendance->longitude)->toBe('-74.0060000'); // Decimal cast returns string
+    expect($attendance->check_in_latitude)->toBe('40.7128000'); // Decimal cast returns string
+    expect($attendance->check_in_longitude)->toBe('-74.0060000'); // Decimal cast returns string
+    expect($attendance->check_out_latitude)->toBe('40.7130000'); // Decimal cast returns string
+    expect($attendance->check_out_longitude)->toBe('-74.0062000'); // Decimal cast returns string
     expect($attendance->notes)->toBe('Regular workday');
 });
 
 test('attendance can have coordinates for location tracking', function () {
     $attendance = Attendance::factory()->create([
-        'latitude' => 37.7749,
-        'longitude' => -122.4194, // San Francisco coordinates
+        'check_in_latitude' => 37.7749,
+        'check_in_longitude' => -122.4194, // San Francisco coordinates
+        'check_out_latitude' => 37.7750,
+        'check_out_longitude' => -122.4195,
     ]);
 
-    expect($attendance->latitude)->toBe('37.7749000'); // Decimal cast returns string
-    expect($attendance->longitude)->toBe('-122.4194000'); // Decimal cast returns string
+    expect($attendance->check_in_latitude)->toBe('37.7749000'); // Decimal cast returns string
+    expect($attendance->check_in_longitude)->toBe('-122.4194000'); // Decimal cast returns string
+    expect($attendance->check_out_latitude)->toBe('37.7750000'); // Decimal cast returns string
+    expect($attendance->check_out_longitude)->toBe('-122.4195000'); // Decimal cast returns string
 });
