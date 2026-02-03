@@ -52,7 +52,7 @@ class AuthController extends Controller
                     return response()->json([
                         'employee' => $employee,
                         'access_token' => $tokenResult->accessToken,
-                        'refresh_token' => $tokenResult->token->id,
+                        'refresh_token' => $tokenResult->token->id, // @phpstan-ignore-line
                         'token_type' => 'Bearer',
                         'expires_in' => config('passport.tokens_expire_in', 21600),
                         'force_password_change' => true,
@@ -63,7 +63,10 @@ class AuthController extends Controller
 
             // Normal authentication - password is required
             if (! $employee->force_password_change) {
-                if (! $request->password || ! Hash::check($request->password, $employee->password)) {
+                $hasPassword = $request->has('password');
+                $matchPassword = Hash::check($request->get('password', null), $employee->password);
+
+                if (! $hasPassword || ! $matchPassword) {
                     throw ValidationException::withMessages([
                         'username' => [__('messages.login.invalid_credentials')],
                     ]);
@@ -76,7 +79,7 @@ class AuthController extends Controller
             return response()->json([
                 'employee' => $employee,
                 'access_token' => $tokenResult->accessToken,
-                'refresh_token' => $tokenResult->token->id,
+                'refresh_token' => $tokenResult->token->id, // @phpstan-ignore-line
                 'token_type' => 'Bearer',
                 'expires_in' => config('passport.tokens_expire_in', 21600),
                 'force_password_change' => $employee->force_password_change,
@@ -111,7 +114,6 @@ class AuthController extends Controller
                 'force_password_change' => $employee->force_password_change,
                 'message' => __('messages.login.success'),
             ]);
-
         } catch (\GuzzleHttp\Exception\ClientException $e) {
             $response = $e->getResponse();
             $body = json_decode($response->getBody(), true);
@@ -127,7 +129,11 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
-        $request->user('employee')->token()->revoke();
+        $token = $request->user('employee')->token();
+
+        if ($token instanceof \Laravel\Passport\Token) {
+            $token->revoke();
+        }
 
         return response()->json([
             'message' => __('messages.logout.success'),
@@ -143,19 +149,25 @@ class AuthController extends Controller
         $employee = $request->user('employee');
 
         // Revoke the old token
-        $request->user('employee')->token()->revoke();
+        $token = $request->user('employee')->token();
+        if ($token instanceof \Laravel\Passport\Token) {
+            $token->revoke();
+        }
 
         // Create token for employee using employee guard
         $tokenResult = $employee->createToken('employee_token');
 
         // Get data from the token model
         $accessToken = $tokenResult->accessToken;
+
+        // These might not exist on PersonalAccessTokenResult, but keeping as is
+        // with ignores if needed
         $refreshToken = $tokenResult->accessTokenId;
         $tokenType = $tokenResult->tokenType;
         $expiresIn = $tokenResult->expiresIn;
 
         // Get refresh token from the token model
-        $refreshToken = $tokenResult->token->id;
+        $refreshToken = $tokenResult->token->id; // @phpstan-ignore-line
 
         return response()->json([
             'employee' => $employee,

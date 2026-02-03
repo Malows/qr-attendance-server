@@ -7,8 +7,11 @@ trait HasTranslatedResponses
     /**
      * Return a success response with translated message
      */
-    protected function successResponse($data = null, string $messageKey = 'messages.success', int $status = 200)
-    {
+    protected function successResponse(
+        $data = null,
+        string $messageKey = 'messages.success',
+        int $status = 200
+    ) {
         $response = ['message' => __($messageKey)];
 
         if ($data !== null) {
@@ -35,8 +38,10 @@ trait HasTranslatedResponses
     /**
      * Return a validation error response with translated message
      */
-    protected function validationErrorResponse(string $messageKey = 'messages.validation_failed', $errors = null)
-    {
+    protected function validationErrorResponse(
+        string $messageKey = 'messages.validation_failed',
+        $errors = null
+    ) {
         $response = ['message' => __($messageKey)];
 
         if ($errors !== null) {

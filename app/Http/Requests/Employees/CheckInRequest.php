@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Employees;
 
-use App\Models\Attendance;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CheckInRequest extends FormRequest

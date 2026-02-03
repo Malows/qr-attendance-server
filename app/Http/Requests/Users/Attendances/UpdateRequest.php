@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Users\Attendances;
 
-use App\Models\Attendance;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateRequest extends FormRequest

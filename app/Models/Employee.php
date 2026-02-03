@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\Bridge\Client;
+use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 
-class Employee extends Authenticatable
+class Employee extends Authenticatable implements OAuthenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 

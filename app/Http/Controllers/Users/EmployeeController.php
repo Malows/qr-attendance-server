@@ -99,7 +99,8 @@ class EmployeeController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Contraseña del empleado reseteada correctamente. El empleado deberá establecer una nueva contraseña en su próximo ingreso.',
+            'message' => 'Contraseña del empleado reseteada correctamente. '
+                .'El empleado deberá establecer una nueva contraseña en su próximo ingreso.',
             'data' => $employee,
         ]);
     }

@@ -20,8 +20,11 @@ class AttendancePolicy
      */
     public function view(User $user, Attendance $attendance): bool
     {
+        /** @var \App\Models\Employee $employee */
+        $employee = $attendance->employee;
+
         $isAdmin = $user->hasRole('administrator', 'api');
-        $isOwner = $user->id === $attendance->employee->user_id;
+        $isOwner = $user->id === $employee->user_id;
 
         return $user->hasPermissionTo('view-attendances', 'api') && ($isOwner || $isAdmin);
     }
@@ -39,8 +42,11 @@ class AttendancePolicy
      */
     public function update(User $user, Attendance $attendance): bool
     {
+        /** @var \App\Models\Employee $employee */
+        $employee = $attendance->employee;
+
         $isAdmin = $user->hasRole('administrator', 'api');
-        $isOwner = $user->id === $attendance->employee->user_id;
+        $isOwner = $user->id === $employee->user_id;
 
         return $user->hasPermissionTo('edit-attendances', 'api') && ($isOwner || $isAdmin);
     }
@@ -50,8 +56,11 @@ class AttendancePolicy
      */
     public function delete(User $user, Attendance $attendance): bool
     {
+        /** @var \App\Models\Employee $employee */
+        $employee = $attendance->employee;
+
         $isAdmin = $user->hasRole('administrator', 'api');
-        $isOwner = $user->id === $attendance->employee->user_id;
+        $isOwner = $user->id === $employee->user_id;
 
         return $user->hasPermissionTo('delete-attendances', 'api') && ($isOwner || $isAdmin);
     }

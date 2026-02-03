@@ -35,7 +35,8 @@ class CreateAdminCommand extends Command
         $adminRole = Role::where('name', 'administrator')->where('guard_name', 'api')->first();
 
         if (! $adminRole) {
-            $this->error('❌ El rol "administrator" no existe. Ejecuta primero: php artisan db:seed --class=RolePermissionSeeder');
+            $this->error('❌ El rol "administrator" no existe. Ejecuta primero: '
+                .'php artisan db:seed --class=RolePermissionSeeder');
 
             return Command::FAILURE;
         }
@@ -52,7 +53,8 @@ class CreateAdminCommand extends Command
         $this->info('🔧 No se encontraron administradores. Creando nuevo administrador...');
 
         // Obtener datos del administrador
-        $email = $this->option('email') ?: $this->ask('Email del administrador', 'admin@example.com');
+        $email = $this->option('email')
+            ?: $this->ask('Email del administrador', 'admin@example.com');
         $name = $this->option('name') ?: $this->ask('Nombre del administrador', 'Administrator');
 
         // Verificar si el email ya existe
@@ -114,7 +116,6 @@ class CreateAdminCommand extends Command
             $this->info('✅ El administrador puede acceder al sistema con estas credenciales.');
 
             return Command::SUCCESS;
-
         } catch (\Exception $e) {
             $this->error('❌ Error al crear el administrador: '.$e->getMessage());
 

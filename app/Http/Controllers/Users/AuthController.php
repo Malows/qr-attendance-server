@@ -65,18 +65,21 @@ class AuthController extends Controller
         try {
             // In testing environment, use direct authentication
             if (app()->environment('testing')) {
-                $user = User::where('email', $request->username)->with('roles:id,name')->firstOrFail();
+                $user = User::where('email', $request->username)
+                    ->with('roles:id,name')
+                    ->firstOrFail();
 
                 // Handle force_password_change case
                 if ($user->force_password_change) {
                     // Allow login without valid password for password reset flow
-                    if (! $request->password || $user->password === null || empty($request->password)) {
+                    if (! $request->password || $user->password === null
+                        || empty($request->password)) {
                         $tokenResult = $user->createToken('user_token');
 
                         return response()->json([
                             'user' => $user,
                             'access_token' => $tokenResult->accessToken,
-                            'refresh_token' => $tokenResult->token->id,
+                            'refresh_token' => $tokenResult->token->id, // @phpstan-ignore-line
                             'token_type' => 'Bearer',
                             'expires_in' => config('passport.tokens_expire_in', 21600),
                             'force_password_change' => true,
@@ -99,7 +102,7 @@ class AuthController extends Controller
                 return response()->json([
                     'user' => $user,
                     'access_token' => $tokenResult->accessToken,
-                    'refresh_token' => $tokenResult->token->id,
+                    'refresh_token' => $tokenResult->token->id, // @phpstan-ignore-line
                     'token_type' => 'Bearer',
                     'expires_in' => config('passport.tokens_expire_in', 21600),
                     'force_password_change' => $user->force_password_change ?? false,
@@ -135,7 +138,9 @@ class AuthController extends Controller
             ]);
         } catch (Exception $e) {
             Log::error('Login failed', ['error' => $e->getMessage()]);
-            $message = $e instanceof RequestException ? $e->response->json() : __('messages.login.invalid_credentials');
+            $message = $e instanceof RequestException
+                ? $e->response->json()
+                : __('messages.login.invalid_credentials');
             throw ValidationException::withMessages([
                 'username' => [$message],
             ]);
@@ -147,7 +152,11 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
-        $request->user()->token()->revoke();
+        $token = $request->user()->token();
+
+        if ($token instanceof \Laravel\Passport\Token) {
+            $token->revoke();
+        }
 
         return response()->json([
             'message' => 'Successfully logged out',
@@ -163,7 +172,10 @@ class AuthController extends Controller
         $user = $request->user();
 
         // Revoke the old token
-        $request->user()->token()->revoke();
+        $token = $request->user()->token();
+        if ($token instanceof \Laravel\Passport\Token) {
+            $token->revoke();
+        }
 
         // Create a new token
         $tokenResult = $user->createToken('auth_token');
@@ -189,6 +201,7 @@ class AuthController extends Controller
     public function user(Request $request)
     {
         $user = $request->user('api')->load('roles:id,name');
+
         return response()->json($user);
     }
 

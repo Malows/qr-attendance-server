@@ -109,6 +109,5 @@ class RouteServiceProvider extends ServiceProvider
             ->prefix('api/employees')
             ->name('employees.')
             ->group(base_path('routes/employees.php'));
-
     }
 }
