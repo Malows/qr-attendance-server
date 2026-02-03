@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Employees;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CheckInRequest extends FormRequest
 {
@@ -24,7 +25,13 @@ class CheckInRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'location_id' => 'required|integer|exists:locations,id',
+            'location_id' => [
+                'required',
+                'integer',
+                Rule::exists('locations', 'id')->where(function ($query) {
+                    return $query->where('user_id', $this->user()->user_id);
+                }),
+            ],
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
             'notes' => 'nullable|string|max:1000',

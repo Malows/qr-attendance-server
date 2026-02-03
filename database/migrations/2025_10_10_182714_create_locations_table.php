@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('city')->nullable();
             $table->decimal('latitude', 10, 7)->nullable();
             $table->decimal('longitude', 10, 7)->nullable();
+            $table->integer('radius')->default(50); // Meters
             $table->text('description')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();

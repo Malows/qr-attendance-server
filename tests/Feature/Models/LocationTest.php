@@ -18,6 +18,7 @@ test('location has fillable attributes', function () {
         'city',
         'latitude',
         'longitude',
+        'radius',
         'description',
         'is_active',
     ];
@@ -31,6 +32,7 @@ test('location has correct casts', function () {
         'is_active' => 'boolean',
         'latitude' => 'decimal:7',
         'longitude' => 'decimal:7',
+        'radius' => 'integer',
     ];
 
     $location = new Location;

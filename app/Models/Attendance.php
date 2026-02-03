@@ -20,6 +20,7 @@ class Attendance extends Model
         'check_out_latitude',
         'check_out_longitude',
         'notes',
+        'is_out_of_radius',
     ];
 
     protected $casts = [
@@ -29,6 +30,7 @@ class Attendance extends Model
         'check_in_longitude' => 'decimal:7',
         'check_out_latitude' => 'decimal:7',
         'check_out_longitude' => 'decimal:7',
+        'is_out_of_radius' => 'boolean',
     ];
 
     public function employee(): BelongsTo

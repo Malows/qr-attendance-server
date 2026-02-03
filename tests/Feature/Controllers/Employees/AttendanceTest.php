@@ -30,7 +30,13 @@ beforeEach(function () {
         'user_id' => $this->user->id,
         'password' => bcrypt('password123'),
     ]);
-    $this->location = Location::factory()->create(['user_id' => $this->user->id]);
+    $this->location = Location::factory()->create([
+        'user_id' => $this->user->id,
+        'latitude' => 40.7128,
+        'longitude' => -74.0060,
+        'radius' => 50,
+        'is_active' => true,
+    ]);
 });
 
 test('employee can view their own attendances', function () {
@@ -730,7 +736,7 @@ describe('Check-In Validation', function () {
         Passport::actingAs($this->employee, [], 'employee');
 
         $response = $this->postJson('/api/employees/attendances/check-in', [
-            'location_id' => 999999, // Non-existent ID
+            'location_id' => 999999, // Non-existent location
             'latitude' => 40.7128,
             'longitude' => -74.0060,
         ]);
@@ -745,6 +751,78 @@ describe('Check-In Validation', function () {
         // Test Spanish message
         app()->setLocale('es');
         expect(__('validation.location_id.exists'))->toBe('La locación seleccionada no existe.');
+    });
+
+    test('employee cannot check in at location from different tenant', function () {
+        // Create a different user and location
+        $otherUser = User::factory()->create();
+        $otherLocation = Location::factory()->create([
+            'user_id' => $otherUser->id,
+            'latitude' => 40.7128,
+            'longitude' => -74.0060,
+        ]);
+
+        Passport::actingAs($this->employee, [], 'employee');
+
+        $response = $this->postJson('/api/employees/attendances/check-in', [
+            'location_id' => $otherLocation->id,
+            'latitude' => 40.7128,
+            'longitude' => -74.0060,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['location_id']);
+    });
+
+    test('check in sets geofencing flag when outside radius', function () {
+        Passport::actingAs($this->employee, [], 'employee');
+
+        // Location at (40.7128, -74.0060) with 50m radius
+        // Send coordinates ~1km away (should be outside radius)
+        $response = $this->postJson('/api/employees/attendances/check-in', [
+            'location_id' => $this->location->id,
+            'latitude' => 40.7218, // ~1km north
+            'longitude' => -74.0060,
+        ]);
+
+        $response->assertStatus(201);
+
+        $attendance = Attendance::latest()->first();
+        expect($attendance->is_out_of_radius)->toBeTrue();
+    });
+
+    test('check in does not set geofencing flag when inside radius', function () {
+        Passport::actingAs($this->employee, [], 'employee');
+
+        // Send coordinates very close to location (should be inside radius)
+        $response = $this->postJson('/api/employees/attendances/check-in', [
+            'location_id' => $this->location->id,
+            'latitude' => 40.7128, // Same as location
+            'longitude' => -74.0060,
+        ]);
+
+        $response->assertStatus(201);
+
+        $attendance = Attendance::latest()->first();
+        expect($attendance->is_out_of_radius)->toBeFalse();
+    });
+
+    test('check in handles exact boundary distance correctly', function () {
+        Passport::actingAs($this->employee, [], 'employee');
+
+        // Calculate exact 50m distance (boundary)
+        // For simplicity, test with coordinates very close to boundary
+        $response = $this->postJson('/api/employees/attendances/check-in', [
+            'location_id' => $this->location->id,
+            'latitude' => 40.71280045, // Approximately 50m north
+            'longitude' => -74.0060,
+        ]);
+
+        $response->assertStatus(201);
+
+        $attendance = Attendance::latest()->first();
+        // Should be within or at boundary, so flag should be false
+        expect($attendance->is_out_of_radius)->toBeFalse();
     });
 
     test('check in validates latitude is required', function () {

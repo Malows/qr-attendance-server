@@ -20,6 +20,7 @@ class Location extends Model
         'city',
         'latitude',
         'longitude',
+        'radius',
         'description',
         'is_active',
     ];
@@ -28,6 +29,7 @@ class Location extends Model
         'is_active' => 'boolean',
         'latitude' => 'decimal:7',
         'longitude' => 'decimal:7',
+        'radius' => 'integer',
     ];
 
     public function user(): BelongsTo
@@ -59,7 +61,7 @@ class Location extends Model
     }
 
     /**
-     * Check if location has a specific employee assigned
+     * Check if employee is assigned to a specific location
      */
     public function hasEmployee(Employee $employee): bool
     {
@@ -88,5 +90,31 @@ class Location extends Model
     public function removeEmployees(array $employeeIds): void
     {
         $this->employees()->detach($employeeIds);
+    }
+
+    /**
+     * Check if coordinates are within the location's radius
+     */
+    public function isWithinRange(float $latitude, float $longitude): bool
+    {
+        // Haversine formula to calculate distance between two points on Earth
+        $earthRadius = 6371000; // Earth radius in meters
+
+        $latFrom = deg2rad($this->latitude);
+        $lonFrom = deg2rad($this->longitude);
+        $latTo = deg2rad($latitude);
+        $lonTo = deg2rad($longitude);
+
+        $latDelta = $latTo - $latFrom;
+        $lonDelta = $lonTo - $lonFrom;
+
+        $angle = 2 * asin(sqrt(
+            pow(sin($latDelta / 2), 2) +
+            cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
+        ));
+
+        $distance = $angle * $earthRadius;
+
+        return $distance <= $this->radius;
     }
 }

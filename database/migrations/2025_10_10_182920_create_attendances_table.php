@@ -22,6 +22,7 @@ return new class extends Migration
             $table->decimal('check_out_latitude', 10, 7)->nullable();
             $table->decimal('check_out_longitude', 10, 7)->nullable();
             $table->text('notes')->nullable();
+            $table->boolean('is_out_of_radius')->default(false);
             $table->timestamps();
 
             $table->index(['employee_id', 'check_in']);

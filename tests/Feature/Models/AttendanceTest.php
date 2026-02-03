@@ -48,6 +48,7 @@ test('attendance has correct fillable attributes', function () {
         'check_out_latitude',
         'check_out_longitude',
         'notes',
+        'is_out_of_radius',
     ];
 
     $attendance = new Attendance;
@@ -63,6 +64,7 @@ test('attendance has correct casts', function () {
         'check_in_longitude' => 'decimal:7',
         'check_out_latitude' => 'decimal:7',
         'check_out_longitude' => 'decimal:7',
+        'is_out_of_radius' => 'boolean',
     ];
 
     $attendance = new Attendance;

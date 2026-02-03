@@ -66,6 +66,12 @@ class AttendanceController extends Controller
             ], 422);
         }
 
+        // Get the location to check geofencing
+        $location = Location::findOrFail($validated['location_id']);
+
+        // Check if coordinates are within the location's radius
+        $isWithinRange = $location->isWithinRange($validated['latitude'], $validated['longitude']);
+
         // Create new attendance
         $attendance = Attendance::create([
             'employee_id' => $employee->id,
@@ -74,6 +80,7 @@ class AttendanceController extends Controller
             'check_in_latitude' => $validated['latitude'],
             'check_in_longitude' => $validated['longitude'],
             'notes' => $validated['notes'] ?? null,
+            'is_out_of_radius' => ! $isWithinRange,
         ]);
 
         return response()->json($attendance->load('location'), 201);
