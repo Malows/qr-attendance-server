@@ -22,7 +22,7 @@ class RevokePermissionsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'permission' => 'required|string|exists:permissions,name',
+            'permission' => ['required', 'string', 'exists:permissions,name'],
         ];
     }
 

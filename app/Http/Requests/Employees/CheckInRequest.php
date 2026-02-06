@@ -32,9 +32,9 @@ class CheckInRequest extends FormRequest
                     return $query->where('user_id', $this->user()->user_id);
                 }),
             ],
-            'latitude' => 'required|numeric|between:-90,90',
-            'longitude' => 'required|numeric|between:-180,180',
-            'notes' => 'nullable|string|max:1000',
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required|numeric|between:-180,180'],
+            'notes' => ['nullable|string|max:1000'],
         ];
     }
 
