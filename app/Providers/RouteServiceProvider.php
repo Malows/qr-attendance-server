@@ -2,10 +2,7 @@
 
 namespace App\Providers;
 
-use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 
 class RouteServiceProvider extends ServiceProvider
@@ -24,8 +21,6 @@ class RouteServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->configureRateLimiting();
-
         $this->routes(function () {
             $this->apiRoutes();
             $this->usersApiRoutes();
@@ -35,42 +30,6 @@ class RouteServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Configure the rate limiters for the application.
-     */
-    protected function configureRateLimiting(): void
-    {
-        // General API rate limiting
-        RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
-        });
-
-        // Users API rate limiting (more permissive for admins)
-        RateLimiter::for('users-api', function (Request $request) {
-            return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
-        });
-
-        // Employees API rate limiting (stricter for mobile clients)
-        RateLimiter::for('employees-api', function (Request $request) {
-            return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
-        });
-
-        // Login rate limiting (prevent brute force)
-        RateLimiter::for('login', function (Request $request) {
-            $key = $request->input('email') ?? $request->ip();
-
-            return Limit::perMinute(5)->by($key)->response(function () {
-                return response()->json([
-                    'message' => 'Too many login attempts. Please try again later.',
-                ], 429);
-            });
-        });
-
-        // Check-in/check-out rate limiting
-        RateLimiter::for('attendance', function (Request $request) {
-            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
-        });
-    }
 
     protected function apiRoutes(): void
     {
