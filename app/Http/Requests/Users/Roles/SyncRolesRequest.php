@@ -11,7 +11,7 @@ class SyncRolesRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->hasPermissionTo('assign-roles');
+        return $this->user()->hasRole('administrator');
     }
 
     /**

@@ -75,7 +75,7 @@ class AttendanceController extends Controller
         // Create new attendance
         $attendance = Attendance::create([
             'employee_id' => $employee->id,
-            'location_id' => $validated['location_id'],
+            'location_id' => $location->id,
             'check_in' => Carbon::now(),
             'check_in_latitude' => $validated['latitude'],
             'check_in_longitude' => $validated['longitude'],

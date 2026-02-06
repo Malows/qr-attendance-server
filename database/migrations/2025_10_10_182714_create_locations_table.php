@@ -22,6 +22,9 @@ return new class extends Migration
             $table->integer('radius')->default(50); // Meters
             $table->text('description')->nullable();
             $table->boolean('is_active')->default(true);
+            $table->uuid('uuid');
+            $table->string('qrcode_path')->default('');
+            $table->string('qrcode_url')->default('');
             $table->timestamps();
             $table->softDeletes();
         });
