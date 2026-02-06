@@ -35,10 +35,10 @@ Route::middleware(['auth:employee', 'throttle:employees-api'])->group(function (
     Route::prefix('/attendances')->name('attendances.')->group(function () {
         Route::get('/', [AttendanceController::class, 'index'])->name('index');
         Route::get('/current', [AttendanceController::class, 'current'])->name('current');
-        Route::post('/check-in', [AttendanceController::class, 'checkIn'])->middleware('throttle:attendance')->name('check-in');
-        Route::post('/check-out', [AttendanceController::class, 'checkOut'])->middleware('throttle:attendance')->name('check-out');
+        Route::post('/check-in', [AttendanceController::class, 'checkIn'])->middleware('throttle:attendance-critical')->name('check-in');
+        Route::post('/check-out', [AttendanceController::class, 'checkOut'])->middleware('throttle:attendance-critical')->name('check-out');
     });
 
     // Available locations
-    Route::get('/locations', [AttendanceController::class, 'locations'])->name('locations.index');
+    Route::get('/locations', [AttendanceController::class, 'locations'])->middleware('throttle:attendance-general')->name('locations.index');
 });

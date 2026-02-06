@@ -82,4 +82,10 @@ return [
     'not_found' => 'Recurso no encontrado.',
     'validation_failed' => 'La validación falló.',
     'server_error' => 'Error interno del servidor.',
+
+    // Rate limiting messages
+    'rate_limit' => [
+        'attendance_critical_exceeded' => 'Demasiadas operaciones críticas de asistencia. Intente nuevamente en :seconds segundos.',
+        'attendance_general_exceeded' => 'Demasiadas consultas de asistencia. Intente nuevamente en :seconds segundos.',
+    ],
 ];

@@ -82,4 +82,10 @@ return [
     'not_found' => 'Resource not found.',
     'validation_failed' => 'Validation failed.',
     'server_error' => 'Internal server error.',
+
+    // Rate limiting messages
+    'rate_limit' => [
+        'attendance_critical_exceeded' => 'Too many critical attendance operations. Please try again in :seconds seconds.',
+        'attendance_general_exceeded' => 'Too many attendance queries. Please try again in :seconds seconds.',
+    ],
 ];
