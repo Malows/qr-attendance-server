@@ -16,6 +16,7 @@ test('user has fillable attributes', function () {
         'email',
         'password',
         'force_password_change',
+        'email_verified_at',
     ];
 
     $user = new User;
