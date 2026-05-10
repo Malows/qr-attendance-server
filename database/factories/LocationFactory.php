@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Location>
@@ -25,6 +26,9 @@ class LocationFactory extends Factory
             'longitude' => fake()->longitude(),
             'description' => fake()->optional()->sentence(),
             'is_active' => fake()->boolean(90),
+            'uuid' => (string) Str::uuid(),
+            'qrcode_path' => '',
+            'qrcode_url' => '',
         ];
     }
 }

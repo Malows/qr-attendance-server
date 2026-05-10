@@ -2,6 +2,7 @@
 
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 use Spatie\Permission\Models\Role;
 
@@ -169,4 +170,29 @@ test('admin can access location QR code', function () {
 
     $response->assertStatus(200)
         ->assertHeader('Content-Type', 'image/png');
+});
+
+test('user cannot access QR code from another tenant location', function () {
+    $otherOwner = User::factory()->create();
+    $otherOwner->assignRole(Role::findByName('administrator', 'api'));
+    $location = Location::factory()->create(['user_id' => $otherOwner->id]);
+
+    Passport::actingAs($this->admin, [], 'api');
+
+    $response = $this->get("/api/users/locations/{$location->id}/qr");
+
+    $response->assertStatus(403);
+});
+
+test('returns 404 when QR file does not exist', function () {
+    Storage::fake('public');
+
+    $location = Location::factory()->create(['user_id' => $this->admin->id]);
+    Storage::disk('public')->delete("qrs/{$location->uuid}.png");
+
+    Passport::actingAs($this->admin, [], 'api');
+
+    $response = $this->get("/api/users/locations/{$location->id}/qr");
+
+    $response->assertStatus(404);
 });
