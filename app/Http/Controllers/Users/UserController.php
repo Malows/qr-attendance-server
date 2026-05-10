@@ -7,37 +7,21 @@ use App\Http\Requests\Users\Users\IndexRequest;
 use App\Http\Requests\Users\Users\StoreRequest;
 use App\Http\Requests\Users\Users\UpdateRequest;
 use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    public function __construct(
+        private UserService $userService
+    ) {}
+
     /**
      * Display a listing of users.
      */
     public function index(IndexRequest $request)
     {
-        $query = User::query()->with(['roles:id,name']);
-
-        // Search by name or email
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter by role
-        if ($request->has('role')) {
-            $query->role($request->role, 'api');
-        }
-
-        // Order by
-        $sortBy = $request->input('sort_by', 'created_at');
-        $sortOrder = $request->input('sort_order', 'desc');
-        $query->orderBy($sortBy, $sortOrder);
+        $query = $this->userService->getUsersQuery($request->only(['search', 'role', 'sort_by', 'sort_order']));
 
         return response()->json($query->get());
     }
@@ -49,20 +33,10 @@ class UserController extends Controller
     {
         $validated = $request->validated();
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'force_password_change' => $validated['force_password_change'] ?? false,
-            'email_verified_at' => now(),
-        ]);
-
-        // Set guard for role operations
-        $roleName = $request->input('role', 'supervisor');
-        $user->assignRole(Role::findByName($roleName, 'api'));
+        $user = $this->userService->createUser($validated);
 
         return response()->json([
-            'user' => $user->load('roles:id,name'),
+            'user' => $user,
             'message' => __('messages.user.created'),
         ], 201);
     }
@@ -86,16 +60,10 @@ class UserController extends Controller
     {
         $validated = $request->validated();
 
-        $user->fill($validated);
-
-        if (isset($validated['password'])) {
-            $user->password = Hash::make($validated['password']);
-        }
-
-        $user->save();
+        $updatedUser = $this->userService->updateUser($user, $validated);
 
         return response()->json([
-            'user' => $user->load('roles:id,name'),
+            'user' => $updatedUser,
             'message' => __('messages.user.updated'),
         ]);
     }
@@ -107,7 +75,7 @@ class UserController extends Controller
     {
         $this->authorize('delete', $user);
 
-        $user->delete();
+        $this->userService->deleteUser($user);
 
         return response()->json([
             'message' => __('messages.user.deleted'),
@@ -117,12 +85,12 @@ class UserController extends Controller
     /**
      * Restore a soft-deleted user.
      */
-    public function restore(Request $request, $id)
+    public function restore(Request $request, int $id)
     {
         $user = User::withTrashed()->findOrFail($id);
         $this->authorize('restore', $user);
 
-        $user->restore();
+        $this->userService->restoreUser($id);
 
         return response()->json([
             'user' => $user,
@@ -133,12 +101,12 @@ class UserController extends Controller
     /**
      * Permanently delete a user.
      */
-    public function forceDestroy(Request $request, $id)
+    public function forceDestroy(Request $request, int $id)
     {
         $user = User::withTrashed()->findOrFail($id);
         $this->authorize('forceDelete', $user);
 
-        $user->forceDelete();
+        $this->userService->forceDeleteUser($id);
 
         return response()->json([
             'message' => __('messages.user.permanently_deleted'),
