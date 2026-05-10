@@ -8,32 +8,23 @@ use App\Http\Requests\Users\Employees\ResetPasswordRequest;
 use App\Http\Requests\Users\Employees\StoreRequest;
 use App\Http\Requests\Users\Employees\UpdateRequest;
 use App\Models\Employee;
+use App\Services\EmployeeService;
 
 class EmployeeController extends Controller
 {
+    public function __construct(
+        private EmployeeService $employeeService
+    ) {}
+
     /**
      * Display a listing of the user's employees.
      */
     public function index(IndexRequest $request)
     {
-        $user = $request->user();
-        $query = Employee::query()->visible($user)->with(['locations']);
-
-        // Search functionality
-        if ($request->has('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('employee_code', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter by active status
-        if ($request->has('is_active')) {
-            $query->where('is_active', $request->boolean('is_active'));
-        }
+        $query = $this->employeeService->getEmployeesQuery(
+            $request->user(),
+            $request->only(['search', 'is_active'])
+        );
 
         return response()->json($query->get());
     }
@@ -45,7 +36,7 @@ class EmployeeController extends Controller
     {
         $validated = $request->validated();
 
-        $employee = $request->user()->employees()->create($validated);
+        $employee = $this->employeeService->createEmployee($request->user(), $validated);
 
         return response()->json($employee, 201);
     }
@@ -57,7 +48,7 @@ class EmployeeController extends Controller
     {
         $this->authorize('view', $employee);
 
-        $employee->load(['attendances', 'locations']);
+        $employee = $this->employeeService->getEmployeeWithDetails($employee);
 
         return response()->json($employee);
     }
@@ -69,9 +60,9 @@ class EmployeeController extends Controller
     {
         $validated = $request->validated();
 
-        $employee->update($validated);
+        $updatedEmployee = $this->employeeService->updateEmployee($employee, $validated);
 
-        return response()->json($employee);
+        return response()->json($updatedEmployee);
     }
 
     /**
@@ -81,7 +72,7 @@ class EmployeeController extends Controller
     {
         $this->authorize('delete', $employee);
 
-        $employee->delete();
+        $this->employeeService->deleteEmployee($employee);
 
         return response()->json(['message' => 'Employee deleted successfully'], 200);
     }
@@ -93,15 +84,12 @@ class EmployeeController extends Controller
     {
         $this->authorize('update', $employee);
 
-        $employee->update([
-            'password' => null,
-            'force_password_change' => true,
-        ]);
+        $resetEmployee = $this->employeeService->resetEmployeePassword($employee);
 
         return response()->json([
             'message' => 'Contraseña del empleado reseteada correctamente. '
                 .'El empleado deberá establecer una nueva contraseña en su próximo ingreso.',
-            'data' => $employee,
+            'data' => $resetEmployee,
         ]);
     }
 }
