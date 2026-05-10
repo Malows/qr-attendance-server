@@ -8,16 +8,16 @@
 
 - **API REST Pura**: Sin frontend, solo endpoints JSON
 - **OAuth2 Password Grant**: Laravel Passport con clientes separados por contexto
-- **Dual Context**: Separación completa entre Users (administración) y Employees (auto-servicio)  
+- **Dual Context**: Separación completa entre Users (administración) y Employees (auto-servicio)
 - **Internacionalización**: Soporte completo es/en con detección automática
 - **Roles & Permissions**: Sistema RBAC con 3 niveles (Administrator, Manager, Supervisor)
-- **Rate Limiting**: Protección diferenciada por contexto (users: 120/min, employees: 30/min)
+- **Rate Limiting**: Protección diferenciada por contexto (users: 120/min, employees: 30/min general, 10/min critical operations)
 - **Locations**: Gestión de ubicaciones con coordenadas GPS (PostGIS)
 - **Employees**: Gestión de empleados con autenticación independiente
 - **Attendances**: Check-in/check-out con geolocalización y cálculo de horas
 - **Base de datos**: PostgreSQL 15 + PostGIS para datos geoespaciales
 - **Arquitectura Limpia**: RouteServiceProvider, guards separados, named routes
-- **Testing Completo**: 252+ tests con cobertura completa de funcionalidad
+- **Testing Completo**: 365+ tests con cobertura completa de funcionalidad
 
 ## 🏗️ Stack Tecnológico
 
@@ -30,6 +30,7 @@
 ## 🚀 Instalación Rápida con Docker
 
 ### Requisitos Previos
+
 - Docker & Docker Compose
 - Make (opcional)
 
@@ -51,15 +52,14 @@ docker-compose exec app php artisan passport:client --password --name="Employees
 
 ### Configuración OAuth (Producción)
 
-Después de la instalación, configurar las variables de entorno para OAuth:
+Después de la instalación, configurar las siguientes variables de entorno en tu archivo `.env` con los IDs y secrets generados por los comandos `passport:client`:
 
 ```bash
-# En .env
 PASSPORT_LOGIN_ENDPOINT=https://your-domain.com/oauth/token
-PASSPORT_USERS_CLIENT_ID=client_id_from_passport_install
-PASSPORT_USERS_CLIENT_SECRET=client_secret_from_passport_install  
-PASSPORT_EMPLOYEES_CLIENT_ID=client_id_from_passport_install
-PASSPORT_EMPLOYEES_CLIENT_SECRET=client_secret_from_passport_install
+PASSPORT_USERS_CLIENT_ID=your_users_client_id
+PASSPORT_USERS_CLIENT_SECRET=your_users_client_secret
+PASSPORT_EMPLOYEES_CLIENT_ID=your_employees_client_id
+PASSPORT_EMPLOYEES_CLIENT_SECRET=your_employees_client_secret
 ```
 
 Los client IDs y secrets se obtienen al ejecutar los comandos `passport:client --password`.
@@ -71,11 +71,13 @@ Los client IDs y secrets se obtienen al ejecutar los comandos `passport:client -
 El sistema implementa **OAuth2 Password Grant** con Laravel Passport, proporcionando **dos contextos de autenticación separados**:
 
 ### 1. Users API (`auth:api`)
+
 Para administradores, managers y supervisores. Gestión completa del sistema.
 
 **Base:** `/api/users/*`
 
 ### 2. Employees API (`auth:employee`)
+
 Para empleados. Auto-servicio de check-in/check-out únicamente.
 
 **Base:** `/api/employees/*`
@@ -85,6 +87,7 @@ Para empleados. Auto-servicio de check-in/check-out únicamente.
 El sistema utiliza **Password Grant clients** para ambos contextos. En producción, las rutas de login realizan requests HTTP internas al endpoint `/oauth/token`:
 
 **Variables de entorno requeridas:**
+
 ```bash
 # OAuth Clients para Password Grant
 PASSPORT_USERS_CLIENT_ID=your_users_client_id
@@ -97,6 +100,7 @@ PASSPORT_LOGIN_ENDPOINT=https://your-domain.com/oauth/token
 ```
 
 **Configuración en `config/services.php`:**
+
 ```php
 'passport' => [
     'login_endpoint' => env('PASSPORT_LOGIN_ENDPOINT', config('app.url').'/oauth/token'),
@@ -148,6 +152,7 @@ Content-Type: application/json
 ```
 
 **Respuesta OAuth estándar:**
+
 ```json
 {
   "user": {...},
@@ -192,7 +197,8 @@ Authorization: Bearer {current_access_token}
 El sistema incluye **soporte completo de internacionalización** con español e inglés:
 
 ### Idiomas Disponibles
-- **Español (es)**: Idioma por defecto 
+
+- **Español (es)**: Idioma por defecto
 - **English (en)**: Idioma de respaldo
 
 ### Características i18n
@@ -200,20 +206,21 @@ El sistema incluye **soporte completo de internacionalización** con español e 
 - **Headers automáticos**: Detecta idioma por `Accept-Language` header
 - **Middleware SetLocale**: Cambia idioma per-request
 - **Archivos de traducción organizados**:
-  - `resources/lang/es/` y `resources/lang/en/`
-  - `validation.php`: Mensajes de validación
-  - `messages.php`: Mensajes de la aplicación  
-  - `attributes.php`: Nombres de campos de formulario
+    - `resources/lang/es/` y `resources/lang/en/`
+    - `validation.php`: Mensajes de validación
+    - `messages.php`: Mensajes de la aplicación
+    - `attributes.php`: Nombres de campos de formulario
 
 ### Uso de Traducciones
 
 **En el código:**
+
 ```php
 // Mensajes de la aplicación
 __('messages.login.success')           // "Login exitoso"
 __('messages.login.invalid_credentials') // "Credenciales inválidas"
 
-// Validaciones  
+// Validaciones
 __('validation.required')             // "El campo :attribute es requerido"
 
 // Atributos de campos
@@ -221,6 +228,7 @@ __('attributes.email')                // "correo electrónico"
 ```
 
 **Headers HTTP:**
+
 ```bash
 Accept-Language: es-ES,es;q=0.9,en;q=0.8
 Accept-Language: en-US,en;q=0.9
@@ -236,24 +244,27 @@ php artisan translate:check
 # Con idioma específico
 php artisan translate:check --lang=en
 
-# Con reporte detallado  
+# Con reporte detallado
 php artisan translate:check --verbose
 ```
 
 ### Archivos de Traducción
 
 **Mensajes de aplicación** (`messages.php`):
+
 - Login/logout messages
-- CRUD operations  
+- CRUD operations
 - Error messages
 - Success confirmations
 
 **Validaciones** (`validation.php`):
+
 - Field validation rules
 - Custom validation messages
 - Error format strings
 
 **Atributos** (`attributes.php`):
+
 - Form field names
 - Model attribute translations
 - User-friendly field labels
@@ -269,15 +280,16 @@ php artisan translate:check --verbose
 - `DELETE /api/locations/{id}` - Eliminar location
 
 **Ejemplo:**
+
 ```json
 {
-  "name": "Oficina Central",
-  "address": "Av. Principal 123",
-  "city": "Ciudad",
-  "latitude": -12.0464,
-  "longitude": -77.0428,
-  "description": "Oficina principal",
-  "is_active": true
+    "name": "Oficina Central",
+    "address": "Av. Principal 123",
+    "city": "Ciudad",
+    "latitude": -12.0464,
+    "longitude": -77.0428,
+    "description": "Oficina principal",
+    "is_active": true
 }
 ```
 
@@ -290,16 +302,17 @@ php artisan translate:check --verbose
 - `DELETE /api/employees/{id}` - Eliminar employee
 
 **Ejemplo:**
+
 ```json
 {
-  "first_name": "Juan",
-  "last_name": "Perez",
-  "email": "juan.perez@company.com",
-  "phone": "+51999999999",
-  "employee_code": "EMP-001",
-  "hire_date": "2025-01-15",
-  "position": "Desarrollador",
-  "is_active": true
+    "first_name": "Juan",
+    "last_name": "Perez",
+    "email": "juan.perez@company.com",
+    "phone": "+51999999999",
+    "employee_code": "EMP-001",
+    "hire_date": "2025-01-15",
+    "position": "Desarrollador",
+    "is_active": true
 }
 ```
 
@@ -314,39 +327,45 @@ php artisan translate:check --verbose
 - `POST /api/attendances/{id}/check-out` - Check-out automático
 
 **Check-in:**
+
 ```json
 {
-  "employee_id": 1,
-  "location_id": 1,
-  "latitude": -12.0464,
-  "longitude": -77.0428
+    "employee_id": 1,
+    "location_id": 1,
+    "check_in_latitude": -12.0464,
+    "check_in_longitude": -77.0428
 }
 ```
 
 **Check-out:**
+
 ```json
 {
-  "latitude": -12.0464,
-  "longitude": -77.0428,
-  "notes": "Día completado"
+    "check_out_latitude": -12.0464,
+    "check_out_longitude": -77.0428,
+    "notes": "Día completado"
 }
 ```
 
 ## 📊 Modelos
 
 ### User
+
 - Gestiona Locations y Employees
 - OAuth2 con Laravel Passport
 
 ### Location
+
 - Ubicaciones con coordenadas GPS
 - Relación con Attendances
 
 ### Employee
+
 - Información de empleados
 - Código único, email, posición, etc.
 
 ### Attendance
+
 - Registro de check-in/check-out
 - Geolocalización
 - Cálculo automático de horas trabajadas
@@ -357,36 +376,42 @@ El sistema implementa un control de acceso basado en roles (RBAC) con 3 niveles 
 
 ### Roles Disponibles
 
-| Rol | Descripción | Permisos |
-|-----|-------------|----------|
-| **Administrator** | Acceso total al sistema | Todos los permisos (47) |
-| **Manager** | Gestión de locations, employees y attendances | 35 permisos |
-| **Supervisor** | Acceso de solo lectura + operaciones básicas | 14 permisos |
+| Rol               | Descripción                                   | Permisos                |
+| ----------------- | --------------------------------------------- | ----------------------- |
+| **Administrator** | Acceso total al sistema                       | Todos los permisos (47) |
+| **Manager**       | Gestión de locations, employees y attendances | 35 permisos             |
+| **Supervisor**    | Acceso de solo lectura + operaciones básicas  | 14 permisos             |
 
 ### Categorías de Permisos
 
 #### 1. User Management (12 permisos)
+
 - `view-users`, `create-users`, `edit-users`, `delete-users`
 - `view-own-profile`, `edit-own-profile`
 - `assign-roles`, `revoke-roles`, `view-roles`, `edit-roles`
 - `assign-permissions`, `revoke-permissions`
 
 #### 2. Location Management (7 permisos)
+
 - `view-locations`, `view-any-locations`, `create-locations`
 - `edit-locations`, `delete-locations`, `restore-locations`, `force-delete-locations`
 
 #### 3. Employee Management (7 permisos)
+
 - `view-employees`, `view-any-employees`, `create-employees`
 - `edit-employees`, `delete-employees`, `restore-employees`, `force-delete-employees`
 
 #### 4. Attendance Management (8 permisos)
+
 - `view-attendances`, `view-any-attendances`, `create-attendances`
 - `edit-attendances`, `delete-attendances`, `check-in`, `check-out`, `edit-own-attendance`
 
 #### 5. Reports (4 permisos)
+
 - `view-reports`, `export-reports`, `view-analytics`, `export-data`
 
 #### 6. System Administration (9 permisos)
+
 - `manage-system-settings`, `view-audit-logs`, `manage-api-keys`
 - `manage-integrations`, `backup-database`, `restore-database`
 - `clear-cache`, `view-system-health`, `manage-maintenance-mode`
@@ -394,9 +419,11 @@ El sistema implementa un control de acceso basado en roles (RBAC) con 3 niveles 
 ### Permisos por Rol
 
 #### Administrator (47 permisos)
+
 ✅ **Todos los permisos** del sistema
 
 #### Manager (35 permisos)
+
 ✅ User Management: `view-users`, `create-users`, `edit-users`, `view-own-profile`, `edit-own-profile`, `view-roles`
 ✅ Location Management: Todos (7)
 ✅ Employee Management: Todos (7)
@@ -407,6 +434,7 @@ El sistema implementa un control de acceso basado en roles (RBAC) con 3 niveles 
 ❌ No puede: Asignar roles, eliminar usuarios, gestionar configuración del sistema, backups
 
 #### Supervisor (14 permisos)
+
 ✅ User Management: `view-own-profile`, `edit-own-profile`
 ✅ Location Management: `view-locations`, `view-any-locations`
 ✅ Employee Management: `view-employees`, `view-any-employees`
@@ -418,18 +446,21 @@ El sistema implementa un control de acceso basado en roles (RBAC) con 3 niveles 
 ### API Endpoints de Roles
 
 **Listar todos los roles**
+
 ```bash
 GET /api/roles
 Authorization: Bearer {token}
 ```
 
 **Listar todos los permisos**
+
 ```bash
 GET /api/permissions
 Authorization: Bearer {token}
 ```
 
 **Asignar rol a usuario**
+
 ```bash
 POST /api/users/{userId}/assign-role
 Authorization: Bearer {token}
@@ -441,6 +472,7 @@ Content-Type: application/json
 ```
 
 **Remover rol de usuario**
+
 ```bash
 POST /api/users/{userId}/remove-role
 Authorization: Bearer {token}
@@ -452,6 +484,7 @@ Content-Type: application/json
 ```
 
 **Sincronizar roles (reemplaza todos los roles)**
+
 ```bash
 POST /api/users/{userId}/sync-roles
 Authorization: Bearer {token}
@@ -463,6 +496,7 @@ Content-Type: application/json
 ```
 
 **Dar permiso específico a usuario**
+
 ```bash
 POST /api/users/{userId}/give-permission
 Authorization: Bearer {token}
@@ -474,6 +508,7 @@ Content-Type: application/json
 ```
 
 **Revocar permiso de usuario**
+
 ```bash
 POST /api/users/{userId}/revoke-permission
 Authorization: Bearer {token}
@@ -488,9 +523,9 @@ Content-Type: application/json
 
 - **Registro de nuevos usuarios**: Automáticamente se asigna el rol `supervisor`
 - **Seeders**: Crea usuarios de prueba con cada rol:
-  - `admin@example.com` / `password` → Administrator
-  - `manager@example.com` / `password` → Manager
-  - `supervisor@example.com` / `password` → Supervisor
+    - `admin@example.com` / `password` → Administrator
+    - `manager@example.com` / `password` → Manager
+    - `supervisor@example.com` / `password` → Supervisor
 
 ### Verificación de Permisos
 
@@ -500,6 +535,7 @@ Los permisos se verifican en dos niveles:
 2. **Middleware**: Protege rutas con `auth:api` middleware
 
 Ejemplo en código:
+
 ```php
 // En LocationPolicy
 public function view(User $user, Location $location): bool
@@ -508,7 +544,7 @@ public function view(User $user, Location $location): bool
     if (!$user->hasPermissionTo('view-locations')) {
         return false;
     }
-    
+
     // Luego verifica ownership
     return $user->id === $location->user_id;
 }
@@ -516,37 +552,41 @@ public function view(User $user, Location $location): bool
 
 ## 🧪 Testing
 
-El proyecto incluye una suite completa de tests con **252+ tests** y cobertura integral:
+El proyecto incluye una suite completa de tests con **365+ tests** y cobertura integral:
 
 ### Tipos de Tests
 
 **Tests de Funcionalidad (Feature)**:
+
 - `Controllers/`: Tests de endpoints API
-- `Console/`: Tests de comandos Artisan  
+- `Console/`: Tests de comandos Artisan
 - `Models/`: Tests de relaciones y comportamientos
 - `Policies/`: Tests de autorización y permisos
 
 **Tests Unitarios (Unit)**:
+
 - Lógica de negocio aislada
 - Helpers y utilidades
 
 ### Ejecutar Tests
 
+**Tip**: Use `--parallel` flag for significantly faster test execution by running tests in parallel processes.
+
 ```bash
 # Todos los tests
 make test
 # o
-php artisan test
+php artisan test --parallel
 
 # Tests específicos
-php artisan test --filter="AuthTest"
-php artisan test --filter="employee can login"
+php artisan test --parallel --filter="AuthTest"
+php artisan test --parallel --filter="employee can login"
 
 # Con cobertura
-php artisan test --coverage
+php artisan test --parallel --coverage
 
 # Solo tests de un directorio
-php artisan test tests/Feature/Controllers/
+php artisan test --parallel tests/Feature/Controllers/
 ```
 
 ### Configuración de Testing
@@ -582,6 +622,7 @@ make test         # Tests
 ### Administración
 
 **Crear administrador (si no existe ninguno):**
+
 ```bash
 php artisan admin:create
 
@@ -595,19 +636,21 @@ php artisan admin:create
 ### Internacionalización
 
 **Verificar traducciones:**
+
 ```bash
 php artisan translate:check
 
 # Con idioma específico
 php artisan translate:check --lang=en
 
-# Con reporte detallado  
+# Con reporte detallado
 php artisan translate:check --verbose
 ```
 
 ### OAuth
 
 **Instalar Passport:**
+
 ```bash
 php artisan passport:install
 php artisan passport:client --password --name="Users Client"
@@ -624,6 +667,7 @@ php artisan passport:client --password --name="Employees Client"
 ## 🔒 Seguridad
 
 ### Autenticación OAuth2
+
 - **Laravel Passport**: Implementación completa OAuth2 server
 - **Password Grant Flow**: Para aplicaciones confiables (móviles, SPAs)
 - **Dual Context Authentication**: Guards separados para Users y Employees
@@ -637,67 +681,75 @@ php artisan passport:client --password --name="Employees Client"
 El sistema maneja CORS automáticamente para permitir peticiones desde diferentes dominios.
 
 **Configuración por defecto** (Desarrollo):
+
 ```bash
 # En .env
 CORS_ALLOWED_ORIGINS=*
 ```
 
 **Configuración para producción**:
+
 ```bash
 # En .env - especificar dominios permitidos separados por comas
 CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
 ```
 
 **Headers permitidos**:
+
 - Todos los headers de origen (`*`)
 - Authorization, Content-Type, X-Requested-With (exposed)
 - Credenciales habilitadas (`supports_credentials: true`)
 
 **Rutas protegidas por CORS**:
+
 - `api/*` - Todas las rutas de la API
 - `oauth/*` - Endpoints de autenticación OAuth
 
 **Solución de problemas CORS**:
 
 1. **Verificar configuración**:
-   ```bash
-   php artisan config:clear
-   php artisan cache:clear
-   ```
+
+    ```bash
+    php artisan config:clear
+    php artisan cache:clear
+    ```
 
 2. **Verificar headers en la respuesta**:
-   - `Access-Control-Allow-Origin`
-   - `Access-Control-Allow-Methods`
-   - `Access-Control-Allow-Headers`
+    - `Access-Control-Allow-Origin`
+    - `Access-Control-Allow-Methods`
+    - `Access-Control-Allow-Headers`
 
 3. **Problemas comunes**:
-   - **OPTIONS requests fallando**: Asegúrate de que el servidor responde a preflight requests
-   - **Credenciales bloqueadas**: Verifica que `supports_credentials` esté en `true`
-   - **Dominio no permitido**: Agrega el dominio a `CORS_ALLOWED_ORIGINS`
+    - **OPTIONS requests fallando**: Asegúrate de que el servidor responde a preflight requests
+    - **Credenciales bloqueadas**: Verifica que `supports_credentials` esté en `true`
+    - **Dominio no permitido**: Agrega el dominio a `CORS_ALLOWED_ORIGINS`
 
 4. **Testing CORS**:
-   ```bash
-   curl -H "Origin: http://localhost:3000" \
-        -H "Access-Control-Request-Method: POST" \
-        -H "Access-Control-Request-Headers: Content-Type,Authorization" \
-        -X OPTIONS \
-        http://localhost:8080/api/users/login
-   ```
+    ```bash
+    curl -H "Origin: http://localhost:3000" \
+         -H "Access-Control-Request-Method: POST" \
+         -H "Access-Control-Request-Headers: Content-Type,Authorization" \
+         -X OPTIONS \
+         http://localhost:8080/api/users/login
+    ```
 
 ### Control de Acceso
+
 - **Roles & Permisos**: Control de acceso granular con Spatie Permission (47 permisos)
 - **3 Niveles de Usuario**: Administrator, Manager, Supervisor
 - **Políticas de autorización**: Verificación de permisos + ownership en todas las operaciones
 - **API Guards**: Protección con middlewares `auth:api` y `auth:employee`
 
 ### Validación y Protección
+
 - **Request Validation**: Validación de datos en todos los endpoints
-- **Rate Limiting**: Protección diferenciada por contexto (users: 120/min, employees: 30/min)
+- **Rate Limiting**: Protección diferenciada por contexto (users: 120/min, employees: 30/min general, 10/min critical operations)
 - **Encriptación bcrypt**: Para contraseñas de usuarios y empleados
 - **CORS Handling**: Configuración de CORS para aplicaciones frontend
 - **Force Password Change**: Flujo de cambio obligatorio de contraseña
 
 ### Configuración de Seguridad
+
 - **Environment Aware**: Comportamiento diferente en testing vs producción
 - **Error Handling**: Mensajes de error seguros y traducidos
 - **SQL Injection Protection**: Uso de Eloquent ORM y prepared statements
@@ -706,4 +758,5 @@ CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
 ## 📝 Licencia
 
 MIT
+
 # qr-attendance-server

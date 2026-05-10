@@ -10,6 +10,7 @@ use App\Models\Attendance;
 use App\Models\Location;
 use App\Services\Attendances\CheckInAction;
 use App\Services\Attendances\CheckOutAction;
+use App\Services\Attendances\GetCurrentAttendanceAction;
 use Illuminate\Http\Request;
 
 class AttendanceController extends Controller
@@ -98,15 +99,12 @@ class AttendanceController extends Controller
     /**
      * Get current open attendance if exists
      */
-    public function current(Request $request)
+    public function current(Request $request, GetCurrentAttendanceAction $action)
     {
         // Get authenticated employee from employee guard
         $employee = $request->user();
 
-        $attendance = Attendance::where('employee_id', $employee->id)
-            ->whereNull('check_out')
-            ->with('location')
-            ->first();
+        $attendance = $action->execute($employee);
 
         if (! $attendance) {
             return response()->json([
