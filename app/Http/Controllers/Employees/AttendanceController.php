@@ -8,7 +8,8 @@ use App\Http\Requests\Employees\CheckOutRequest;
 use App\Http\Requests\Employees\IndexEmployeeAttendanceRequest;
 use App\Models\Attendance;
 use App\Models\Location;
-use Carbon\Carbon;
+use App\Services\Attendances\CheckInAction;
+use App\Services\Attendances\CheckOutAction;
 use Illuminate\Http\Request;
 
 class AttendanceController extends Controller
@@ -47,41 +48,28 @@ class AttendanceController extends Controller
     /**
      * Check-in: Register employee arrival
      */
-    public function checkIn(CheckInRequest $request)
+    public function checkIn(CheckInRequest $request, CheckInAction $action)
     {
         // Get authenticated employee from employee guard
         $employee = $request->user();
 
         $validated = $request->validated();
 
-        // Check if employee already has an open attendance (no check_out)
-        $openAttendance = Attendance::where('employee_id', $employee->id)
-            ->whereNull('check_out')
-            ->first();
+        // Get the location to check geofencing
+        $location = Location::findOrFail($validated['location_id']);
 
-        if ($openAttendance) {
+        $attendance = $action->execute($employee, $location, $validated);
+
+        if (! $attendance) {
+            $openAttendance = Attendance::where('employee_id', $employee->id)
+                ->whereNull('check_out')
+                ->first();
+
             return response()->json([
                 'error' => __('messages.attendance.already_checked_in'),
                 'attendance' => $openAttendance,
             ], 422);
         }
-
-        // Get the location to check geofencing
-        $location = Location::findOrFail($validated['location_id']);
-
-        // Check if coordinates are within the location's radius
-        $isWithinRange = $location->isWithinRange($validated['latitude'], $validated['longitude']);
-
-        // Create new attendance
-        $attendance = Attendance::create([
-            'employee_id' => $employee->id,
-            'location_id' => $location->id,
-            'check_in' => Carbon::now(),
-            'check_in_latitude' => $validated['latitude'],
-            'check_in_longitude' => $validated['longitude'],
-            'notes' => $validated['notes'] ?? null,
-            'is_out_of_radius' => ! $isWithinRange,
-        ]);
 
         return response()->json($attendance->load('location'), 201);
     }
@@ -89,32 +77,20 @@ class AttendanceController extends Controller
     /**
      * Check-out: Register employee departure
      */
-    public function checkOut(CheckOutRequest $request)
+    public function checkOut(CheckOutRequest $request, CheckOutAction $action)
     {
         // Get authenticated employee from employee guard
         $employee = $request->user();
 
         $validated = $request->validated();
 
-        // Find the open attendance
-        $attendance = Attendance::where('employee_id', $employee->id)
-            ->whereNull('check_out')
-            ->latest('check_in')
-            ->first();
+        $attendance = $action->execute($employee, $validated);
 
         if (! $attendance) {
             return response()->json([
                 'error' => __('messages.attendance.no_open_attendance'),
             ], 422);
         }
-
-        // Update with check-out time
-        $attendance->update([
-            'check_out' => Carbon::now(),
-            'check_out_latitude' => $validated['latitude'],
-            'check_out_longitude' => $validated['longitude'],
-            'notes' => $validated['notes'] ?? $attendance->notes,
-        ]);
 
         return response()->json($attendance->load('location'));
     }
