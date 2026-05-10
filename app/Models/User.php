@@ -17,6 +17,8 @@ class User extends Authenticatable implements OAuthenticatable
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes;
 
+    protected $guard_name = 'api';
+
     /**
      * The attributes that are mass assignable.
      *
@@ -27,6 +29,7 @@ class User extends Authenticatable implements OAuthenticatable
         'email',
         'password',
         'force_password_change',
+        'email_verified_at',
     ];
 
     /**

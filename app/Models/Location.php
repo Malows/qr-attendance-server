@@ -23,6 +23,9 @@ class Location extends Model
         'radius',
         'description',
         'is_active',
+        'uuid',
+        'qrcode_path',
+        'qrcode_url',
     ];
 
     protected $casts = [
