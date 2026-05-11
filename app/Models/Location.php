@@ -9,10 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Location extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -48,6 +50,27 @@ class Location extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'user_id',
+                'name',
+                'address',
+                'city',
+                'latitude',
+                'longitude',
+                'radius',
+                'description',
+                'is_active',
+                'uuid',
+                'qrcode_path',
+                'qrcode_url',
+            ])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
     }
 
     public function attendances(): HasMany
@@ -113,8 +136,8 @@ class Location extends Model
         // Haversine formula to calculate distance between two points on Earth
         $earthRadius = 6371000; // Earth radius in meters
 
-        $latFrom = deg2rad($this->latitude);
-        $lonFrom = deg2rad($this->longitude);
+        $latFrom = deg2rad((float) $this->latitude);
+        $lonFrom = deg2rad((float) $this->longitude);
         $latTo = deg2rad($latitude);
         $lonTo = deg2rad($longitude);
 

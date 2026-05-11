@@ -12,10 +12,12 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\Bridge\Client;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Employee extends Authenticatable implements OAuthenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, LogsActivity, Notifiable, SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -47,6 +49,27 @@ class Employee extends Authenticatable implements OAuthenticatable
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'user_id',
+                'first_name',
+                'last_name',
+                'email',
+                'phone',
+                'employee_code',
+                'hire_date',
+                'position',
+                'notes',
+                'is_active',
+                'force_password_change',
+            ])
+            ->logOnlyDirty()
+            ->dontLogIfAttributesChangedOnly(['password', 'remember_token'])
+            ->dontLogEmptyChanges();
     }
 
     public function attendances(): HasMany

@@ -300,3 +300,24 @@ test('location can assign and remove multiple employees', function () {
     expect($location->fresh()->employees)->toHaveCount(1);
     expect($location->fresh()->employees->first()->id)->toBe($employee2->id);
 });
+
+test('location create is logged in activity log', function () {
+    $location = Location::factory()->create();
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => Location::class,
+        'subject_id' => $location->id,
+        'event' => 'created',
+    ]);
+});
+
+test('location update is logged in activity log', function () {
+    $location = Location::factory()->create();
+    $location->update(['name' => 'Updated Location']);
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => Location::class,
+        'subject_id' => $location->id,
+        'event' => 'updated',
+    ]);
+});

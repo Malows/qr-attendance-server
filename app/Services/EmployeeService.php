@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +14,11 @@ class EmployeeService
      */
     public function createEmployee(User $user, array $data): Employee
     {
-        return $user->employees()->create($data);
+        $employee = new Employee($data);
+        $employee->user()->associate($user);
+        $employee->save();
+
+        return $employee;
     }
 
     /**
@@ -105,6 +110,10 @@ class EmployeeService
             ->whereNotNull('check_out')
             ->get()
             ->sum(function ($attendance) {
+                if (! $attendance instanceof Attendance) {
+                    return 0;
+                }
+
                 return $attendance->check_in->diffInHours($attendance->check_out);
             });
 

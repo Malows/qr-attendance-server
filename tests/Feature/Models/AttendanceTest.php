@@ -228,3 +228,24 @@ test('attendance can have coordinates for location tracking', function () {
     expect($attendance->check_out_latitude)->toBe('37.7750000'); // Decimal cast returns string
     expect($attendance->check_out_longitude)->toBe('-122.4195000'); // Decimal cast returns string
 });
+
+test('attendance create is logged in activity log', function () {
+    $attendance = Attendance::factory()->create();
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => Attendance::class,
+        'subject_id' => $attendance->id,
+        'event' => 'created',
+    ]);
+});
+
+test('attendance update is logged in activity log', function () {
+    $attendance = Attendance::factory()->create();
+    $attendance->update(['notes' => 'Updated notes']);
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => Attendance::class,
+        'subject_id' => $attendance->id,
+        'event' => 'updated',
+    ]);
+});

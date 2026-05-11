@@ -197,3 +197,24 @@ test('user uses soft deletes trait', function () {
 
     expect(in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, class_uses($user)))->toBeTrue();
 });
+
+test('user create is logged in activity log', function () {
+    $user = User::factory()->create();
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => User::class,
+        'subject_id' => $user->id,
+        'event' => 'created',
+    ]);
+});
+
+test('user update is logged in activity log', function () {
+    $user = User::factory()->create();
+    $user->update(['name' => 'Updated Name']);
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => User::class,
+        'subject_id' => $user->id,
+        'event' => 'updated',
+    ]);
+});
