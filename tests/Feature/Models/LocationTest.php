@@ -21,6 +21,9 @@ test('location has fillable attributes', function () {
         'radius',
         'description',
         'is_active',
+        'uuid',
+        'qrcode_path',
+        'qrcode_url',
     ];
 
     $location = new Location;

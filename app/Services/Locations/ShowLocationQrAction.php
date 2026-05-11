@@ -16,6 +16,8 @@ class ShowLocationQrAction
 
         $fullPath = Storage::disk('public')->path($relativePath);
 
-        return response()->file($fullPath);
+        return response()->file($fullPath, [
+            'Content-Type' => 'image/png',
+        ]);
     }
 }

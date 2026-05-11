@@ -33,8 +33,8 @@ class CheckInRequest extends FormRequest
                 }),
             ],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required|numeric|between:-180,180'],
-            'notes' => ['nullable|string|max:1000'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
 

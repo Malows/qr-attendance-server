@@ -16,6 +16,10 @@ beforeEach(function () {
     $this->createPermission = Permission::create(['name' => 'create-users', 'guard_name' => 'api']);
     $this->editPermission = Permission::create(['name' => 'edit-users', 'guard_name' => 'api']);
     $this->deletePermission = Permission::create(['name' => 'delete-users', 'guard_name' => 'api']);
+    $this->assignRolesPermission = Permission::create(['name' => 'assign-roles', 'guard_name' => 'api']);
+    $this->revokeRolesPermission = Permission::create(['name' => 'revoke-roles', 'guard_name' => 'api']);
+    $this->assignPermissionsPermission = Permission::create(['name' => 'assign-permissions', 'guard_name' => 'api']);
+    $this->revokePermissionsPermission = Permission::create(['name' => 'revoke-permissions', 'guard_name' => 'api']);
 
     // Assign permissions to roles
     $this->adminRole->givePermissionTo([
@@ -23,6 +27,10 @@ beforeEach(function () {
         $this->createPermission,
         $this->editPermission,
         $this->deletePermission,
+        $this->assignRolesPermission,
+        $this->revokeRolesPermission,
+        $this->assignPermissionsPermission,
+        $this->revokePermissionsPermission,
     ]);
 
     $this->managerRole->givePermissionTo([

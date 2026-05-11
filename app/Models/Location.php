@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Location extends Model
 {
@@ -34,6 +35,15 @@ class Location extends Model
         'longitude' => 'decimal:7',
         'radius' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Location $location): void {
+            if (empty($location->uuid)) {
+                $location->uuid = (string) Str::uuid();
+            }
+        });
+    }
 
     public function user(): BelongsTo
     {
