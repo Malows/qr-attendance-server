@@ -30,7 +30,6 @@ class RouteServiceProvider extends ServiceProvider
         });
     }
 
-
     protected function apiRoutes(): void
     {
         Route::middleware('api')

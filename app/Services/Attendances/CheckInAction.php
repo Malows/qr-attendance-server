@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 class CheckInAction
 {
     /**
-     * @param array{latitude:numeric-string|float|int, longitude:numeric-string|float|int, notes?:string|null} $data
+     * @param  array{latitude:numeric-string|float|int, longitude:numeric-string|float|int, notes?:string|null}  $data
      */
     public function execute(Employee $employee, Location $location, array $data): ?Attendance
     {

@@ -1,0 +1,106 @@
+<?php
+
+use App\Models\Attendance;
+use App\Models\Employee;
+use App\Models\Location;
+use App\Services\Attendances\CheckInAction;
+use App\Services\Attendances\CheckOutAction;
+use App\Services\Attendances\GetCurrentAttendanceAction;
+
+test('check in action creates attendance for employee and location', function () {
+    $employee = Employee::factory()->create();
+    $location = Location::factory()->create([
+        'latitude' => 40.7128,
+        'longitude' => -74.0060,
+        'radius' => 100,
+    ]);
+
+    $attendance = app(CheckInAction::class)->execute($employee, $location, [
+        'latitude' => 40.7128,
+        'longitude' => -74.0060,
+        'notes' => 'On site',
+    ]);
+
+    expect($attendance)->toBeInstanceOf(Attendance::class);
+    expect($attendance?->employee_id)->toBe($employee->id);
+    expect($attendance?->location_id)->toBe($location->id);
+    expect($attendance?->notes)->toBe('On site');
+    expect($attendance?->is_out_of_radius)->toBeFalse();
+});
+
+test('check in action returns null when employee already has open attendance', function () {
+    $employee = Employee::factory()->create();
+    $location = Location::factory()->create();
+
+    Attendance::factory()->create([
+        'employee_id' => $employee->id,
+        'location_id' => $location->id,
+        'check_out' => null,
+    ]);
+
+    $attendance = app(CheckInAction::class)->execute($employee, $location, [
+        'latitude' => 40.7128,
+        'longitude' => -74.0060,
+    ]);
+
+    expect($attendance)->toBeNull();
+});
+
+test('check out action updates latest open attendance', function () {
+    $employee = Employee::factory()->create();
+    $location = Location::factory()->create();
+
+    $attendance = Attendance::factory()->create([
+        'employee_id' => $employee->id,
+        'location_id' => $location->id,
+        'check_out' => null,
+        'notes' => 'Start note',
+    ]);
+
+    $checkedOut = app(CheckOutAction::class)->execute($employee, [
+        'latitude' => 40.7130,
+        'longitude' => -74.0062,
+        'notes' => 'End note',
+    ]);
+
+    expect($checkedOut)->toBeInstanceOf(Attendance::class);
+    expect($checkedOut?->id)->toBe($attendance->id);
+    expect($checkedOut?->check_out)->not()->toBeNull();
+    expect($checkedOut?->check_out_latitude)->toBe('40.7130000');
+    expect($checkedOut?->check_out_longitude)->toBe('-74.0062000');
+    expect($checkedOut?->notes)->toBe('End note');
+});
+
+test('check out action returns null when no open attendance exists', function () {
+    $employee = Employee::factory()->create();
+
+    $checkedOut = app(CheckOutAction::class)->execute($employee, [
+        'latitude' => 40.7130,
+        'longitude' => -74.0062,
+    ]);
+
+    expect($checkedOut)->toBeNull();
+});
+
+test('get current attendance action returns open attendance with location relation', function () {
+    $employee = Employee::factory()->create();
+    $location = Location::factory()->create();
+
+    Attendance::factory()->create([
+        'employee_id' => $employee->id,
+        'location_id' => $location->id,
+        'check_out' => now(),
+    ]);
+
+    $openAttendance = Attendance::factory()->create([
+        'employee_id' => $employee->id,
+        'location_id' => $location->id,
+        'check_out' => null,
+    ]);
+
+    $current = app(GetCurrentAttendanceAction::class)->execute($employee);
+
+    expect($current)->toBeInstanceOf(Attendance::class);
+    expect($current?->id)->toBe($openAttendance->id);
+    expect($current?->relationLoaded('location'))->toBeTrue();
+});
