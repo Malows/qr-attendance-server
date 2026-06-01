@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Employees;
 
-use App\Exceptions\Attendances\AlreadyCheckedInException;
-use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employees\CheckInRequest;
 use App\Http\Requests\Employees\CheckOutRequest;
@@ -13,7 +11,6 @@ use App\Http\Resources\Location\LocationResource;
 use App\Models\Location;
 use App\Services\Attendances\CheckInAction;
 use App\Services\Attendances\CheckOutAction;
-use App\Services\Attendances\GetCurrentAttendanceAction;
 use App\Services\Attendances\ListEmployeeAttendancesAction;
 use App\Services\Attendances\ShowCurrentAttendanceAction;
 use App\Services\Locations\ListEmployeeLocationsAction;
@@ -46,14 +43,7 @@ class AttendanceController extends Controller
         // Get the location to check geofencing
         $location = Location::findOrFail($validated['location_id']);
 
-        try {
-            $attendance = $action->execute($employee, $location, $validated);
-        } catch (AlreadyCheckedInException $exception) {
-            return response()->json([
-                'error' => $exception->getMessage(),
-                'attendance' => $exception->getOpenAttendance(),
-            ], 422);
-        }
+        $attendance = $action->execute($employee, $location, $validated);
 
         return response()->json((new AttendanceResource($attendance->load('location')))->resolve(), 201);
     }
@@ -68,13 +58,7 @@ class AttendanceController extends Controller
 
         $validated = $request->validated();
 
-        try {
-            $attendance = $action->execute($employee, $validated);
-        } catch (NoOpenAttendanceException $exception) {
-            return response()->json([
-                'error' => $exception->getMessage(),
-            ], 422);
-        }
+        $attendance = $action->execute($employee, $validated);
 
         return response()->json((new AttendanceResource($attendance->load('location')))->resolve());
     }

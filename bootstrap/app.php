@@ -1,10 +1,13 @@
 <?php
 
+use App\Exceptions\Attendances\AlreadyCheckedInException;
+use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Illuminate\Http\Middleware\HandleCors;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -32,5 +35,24 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (AlreadyCheckedInException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => $exception->getMessage(),
+                'attendance' => $exception->getOpenAttendance(),
+            ], 422);
+        });
+
+        $exceptions->render(function (NoOpenAttendanceException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => $exception->getMessage(),
+            ], 422);
+        });
     })->create();
