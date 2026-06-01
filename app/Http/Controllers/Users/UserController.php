@@ -7,33 +7,35 @@ use App\Http\Requests\Users\Users\IndexRequest;
 use App\Http\Requests\Users\Users\StoreRequest;
 use App\Http\Requests\Users\Users\UpdateRequest;
 use App\Models\User;
-use App\Services\UserService;
+use App\Services\Users\CreateUserAction;
+use App\Services\Users\DeleteUserAction;
+use App\Services\Users\ForceDeleteUserAction;
+use App\Services\Users\ListUsersAction;
+use App\Services\Users\RestoreUserAction;
+use App\Services\Users\ShowUserDetailsAction;
+use App\Services\Users\UpdateUserAction;
 use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
-    public function __construct(
-        private UserService $userService
-    ) {}
-
     /**
      * Display a listing of users.
      */
-    public function index(IndexRequest $request)
+    public function index(IndexRequest $request, ListUsersAction $action)
     {
-        $query = $this->userService->getUsersQuery($request->only(['search', 'role', 'sort_by', 'sort_order']));
+        $users = $action->execute($request->only(['search', 'role', 'sort_by', 'sort_order']));
 
-        return response()->json($query->get());
+        return response()->json($users);
     }
 
     /**
      * Store a newly created user.
      */
-    public function store(StoreRequest $request)
+    public function store(StoreRequest $request, CreateUserAction $action)
     {
         $validated = $request->validated();
 
-        $user = $this->userService->createUser($validated);
+        $user = $action->execute($validated);
 
         return response()->json([
             'user' => $user,
@@ -44,23 +46,23 @@ class UserController extends Controller
     /**
      * Display the specified user.
      */
-    public function show(Request $request, User $user)
+    public function show(Request $request, User $user, ShowUserDetailsAction $action)
     {
         $this->authorize('view', $user);
 
         return response()->json([
-            'user' => $user->load(['roles:id,name', 'permissions:id,name']),
+            'user' => $action->execute($user),
         ]);
     }
 
     /**
      * Update the specified user.
      */
-    public function update(UpdateRequest $request, User $user)
+    public function update(UpdateRequest $request, User $user, UpdateUserAction $action)
     {
         $validated = $request->validated();
 
-        $updatedUser = $this->userService->updateUser($user, $validated);
+        $updatedUser = $action->execute($user, $validated);
 
         return response()->json([
             'user' => $updatedUser,
@@ -71,11 +73,11 @@ class UserController extends Controller
     /**
      * Remove the specified user (soft delete).
      */
-    public function destroy(Request $request, User $user)
+    public function destroy(Request $request, User $user, DeleteUserAction $action)
     {
         $this->authorize('delete', $user);
 
-        $this->userService->deleteUser($user);
+        $action->execute($user);
 
         return response()->json([
             'message' => __('messages.user.deleted'),
@@ -85,15 +87,15 @@ class UserController extends Controller
     /**
      * Restore a soft-deleted user.
      */
-    public function restore(Request $request, int $id)
+    public function restore(Request $request, int $id, RestoreUserAction $action)
     {
         $user = User::withTrashed()->findOrFail($id);
         $this->authorize('restore', $user);
 
-        $this->userService->restoreUser($id);
+        $restoredUser = $action->execute($user);
 
         return response()->json([
-            'user' => $user,
+            'user' => $restoredUser,
             'message' => __('messages.user.restored'),
         ]);
     }
@@ -101,12 +103,12 @@ class UserController extends Controller
     /**
      * Permanently delete a user.
      */
-    public function forceDestroy(Request $request, int $id)
+    public function forceDestroy(Request $request, int $id, ForceDeleteUserAction $action)
     {
         $user = User::withTrashed()->findOrFail($id);
         $this->authorize('forceDelete', $user);
 
-        $this->userService->forceDeleteUser($id);
+        $action->execute($user);
 
         return response()->json([
             'message' => __('messages.user.permanently_deleted'),

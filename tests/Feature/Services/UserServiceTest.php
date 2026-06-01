@@ -2,6 +2,7 @@
 
 use App\Models\Employee;
 use App\Models\User;
+use App\Services\EmployeeService;
 use App\Services\UserService;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -19,7 +20,7 @@ beforeEach(function () {
     // Assign permissions to roles
     $this->adminRole->givePermissionTo([$this->viewPermission, $this->createPermission]);
 
-    $this->service = new UserService;
+    $this->service = new UserService(new EmployeeService);
 });
 
 test('creates user with role assignment', function () {
