@@ -10,12 +10,26 @@ class UserRolePermissionService
     {
         $user->assignRole($roleName);
 
+        if (function_exists('activity') && app()->bound('config')) {
+            activity()
+                ->performedOn($user)
+                ->withProperties(['role' => $roleName])
+                ->log('role.assigned');
+        }
+
         return $user->load('roles', 'permissions');
     }
 
     public function removeRole(User $user, string $roleName): User
     {
         $user->removeRole($roleName);
+
+        if (function_exists('activity') && app()->bound('config')) {
+            activity()
+                ->performedOn($user)
+                ->withProperties(['role' => $roleName])
+                ->log('role.removed');
+        }
 
         return $user->load('roles', 'permissions');
     }
@@ -27,6 +41,13 @@ class UserRolePermissionService
     {
         $user->syncRoles($roles);
 
+        if (function_exists('activity') && app()->bound('config')) {
+            activity()
+                ->performedOn($user)
+                ->withProperties(['roles' => $roles])
+                ->log('roles.synced');
+        }
+
         return $user->load('roles', 'permissions');
     }
 
@@ -34,12 +55,26 @@ class UserRolePermissionService
     {
         $user->givePermissionTo($permissionName);
 
+        if (function_exists('activity') && app()->bound('config')) {
+            activity()
+                ->performedOn($user)
+                ->withProperties(['permission' => $permissionName])
+                ->log('permission.granted');
+        }
+
         return $user->load('roles', 'permissions');
     }
 
     public function revokePermission(User $user, string $permissionName): User
     {
         $user->revokePermissionTo($permissionName);
+
+        if (function_exists('activity') && app()->bound('config')) {
+            activity()
+                ->performedOn($user)
+                ->withProperties(['permission' => $permissionName])
+                ->log('permission.revoked');
+        }
 
         return $user->load('roles', 'permissions');
     }

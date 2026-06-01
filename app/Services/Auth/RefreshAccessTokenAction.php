@@ -26,6 +26,15 @@ class RefreshAccessTokenAction
             ? $tokenResult->token->id // @phpstan-ignore-line
             : $tokenResult->accessTokenId;
 
+        if (function_exists('activity') && app()->bound('config')) {
+            activity()
+                ->performedOn($data->authenticatable)
+                ->withProperties([
+                    'token_name' => $data->tokenName,
+                ])
+                ->log('token.refreshed');
+        }
+
         return [
             'access_token' => $tokenResult->accessToken,
             'refresh_token' => $refreshToken,

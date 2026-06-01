@@ -17,5 +17,11 @@ class UpdatePasswordAction
         $data->authenticatable->password = Hash::make($data->newPassword);
         $data->authenticatable->force_password_change = false;
         $data->authenticatable->save();
+
+        if (function_exists('activity') && app()->bound('config')) {
+            activity()
+                ->performedOn($data->authenticatable)
+                ->log('password.updated');
+        }
     }
 }
