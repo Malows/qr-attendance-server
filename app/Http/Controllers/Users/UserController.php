@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\Users\IndexRequest;
 use App\Http\Requests\Users\Users\StoreRequest;
 use App\Http\Requests\Users\Users\UpdateRequest;
+use App\Http\Resources\User\UserResource;
 use App\Models\User;
 use App\Services\Users\CreateUserAction;
 use App\Services\Users\DeleteUserAction;
@@ -25,7 +26,7 @@ class UserController extends Controller
     {
         $users = $action->execute($request->only(['search', 'role', 'sort_by', 'sort_order']));
 
-        return response()->json($users);
+        return response()->json(UserResource::collection($users)->resolve());
     }
 
     /**
@@ -38,7 +39,7 @@ class UserController extends Controller
         $user = $action->execute($validated);
 
         return response()->json([
-            'user' => $user,
+            'user' => (new UserResource($user))->resolve(),
             'message' => __('messages.user.created'),
         ], 201);
     }
@@ -51,7 +52,7 @@ class UserController extends Controller
         $this->authorize('view', $user);
 
         return response()->json([
-            'user' => $action->execute($user),
+            'user' => (new UserResource($action->execute($user)))->resolve(),
         ]);
     }
 
@@ -65,7 +66,7 @@ class UserController extends Controller
         $updatedUser = $action->execute($user, $validated);
 
         return response()->json([
-            'user' => $updatedUser,
+            'user' => (new UserResource($updatedUser))->resolve(),
             'message' => __('messages.user.updated'),
         ]);
     }
@@ -95,7 +96,7 @@ class UserController extends Controller
         $restoredUser = $action->execute($user);
 
         return response()->json([
-            'user' => $restoredUser,
+            'user' => (new UserResource($restoredUser))->resolve(),
             'message' => __('messages.user.restored'),
         ]);
     }
