@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Employees\CheckInRequest;
 use App\Http\Requests\Employees\CheckOutRequest;
 use App\Http\Requests\Employees\IndexEmployeeAttendanceRequest;
+use App\Http\Resources\Attendance\AttendanceResource;
 use App\Models\Location;
 use App\Services\Attendances\CheckInAction;
 use App\Services\Attendances\CheckOutAction;
@@ -28,7 +29,7 @@ class AttendanceController extends Controller
 
         $attendances = $action->execute($employee, $request->validated());
 
-        return response()->json($attendances);
+        return response()->json(AttendanceResource::collection($attendances)->resolve());
     }
 
     /**
@@ -53,7 +54,7 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        return response()->json($attendance->load('location'), 201);
+        return response()->json((new AttendanceResource($attendance->load('location')))->resolve(), 201);
     }
 
     /**
@@ -74,7 +75,7 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        return response()->json($attendance->load('location'));
+        return response()->json((new AttendanceResource($attendance->load('location')))->resolve());
     }
 
     /**
@@ -84,7 +85,13 @@ class AttendanceController extends Controller
     {
         $employee = $request->user();
 
-        return response()->json($action->execute($employee));
+        $current = $action->execute($employee);
+
+        if (is_array($current)) {
+            return response()->json($current);
+        }
+
+        return response()->json((new AttendanceResource($current))->resolve());
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\Attendances\IndexRequest;
 use App\Http\Requests\Users\Attendances\StoreRequest;
 use App\Http\Requests\Users\Attendances\UpdateRequest;
+use App\Http\Resources\Attendance\AttendanceResource;
 use App\Models\Attendance;
 use App\Services\Attendances\CreateAttendanceAction;
 use App\Services\Attendances\DeleteAttendanceAction;
@@ -22,7 +23,7 @@ class AttendanceController extends Controller
     {
         $attendances = $action->execute($request->user(), $request->validated());
 
-        return response()->json($attendances);
+        return response()->json(AttendanceResource::collection($attendances)->resolve());
     }
 
     /**
@@ -34,7 +35,7 @@ class AttendanceController extends Controller
 
         $attendance = $action->execute($validated);
 
-        return response()->json($attendance, 201);
+        return response()->json((new AttendanceResource($attendance))->resolve(), 201);
     }
 
     /**
@@ -44,7 +45,7 @@ class AttendanceController extends Controller
     {
         $this->authorize('view', $attendance);
 
-        return response()->json($action->execute($attendance));
+        return response()->json((new AttendanceResource($action->execute($attendance)))->resolve());
     }
 
     /**
@@ -56,7 +57,7 @@ class AttendanceController extends Controller
 
         $attendance = $action->execute($attendance, $validated);
 
-        return response()->json($attendance);
+        return response()->json((new AttendanceResource($attendance))->resolve());
     }
 
     /**
