@@ -9,6 +9,8 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Http\Middleware\HandleCors;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
+use Spatie\Permission\Exceptions\RoleDoesNotExist;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(health: '/up')
@@ -47,6 +49,26 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (NoOpenAttendanceException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => $exception->getMessage(),
+            ], 422);
+        });
+
+        $exceptions->render(function (RoleDoesNotExist $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => $exception->getMessage(),
+            ], 422);
+        });
+
+        $exceptions->render(function (PermissionDoesNotExist $exception, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
