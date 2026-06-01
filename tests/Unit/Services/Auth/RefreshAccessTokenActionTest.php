@@ -1,6 +1,7 @@
 <?php
 
 use App\DTOs\Auth\RefreshTokenData;
+use App\Exceptions\Auth\TokenCreationNotSupportedException;
 use App\Services\Auth\RefreshAccessTokenAction;
 
 it('revokes current token and returns refreshed token payload by default', function () {
@@ -126,5 +127,5 @@ it('throws when authenticatable cannot create tokens', function () {
     };
 
     expect(fn () => $action->execute(new RefreshTokenData($invalidAuthenticatable, null, 'auth_token')))
-        ->toThrow(InvalidArgumentException::class, 'does not support token creation');
+        ->toThrow(TokenCreationNotSupportedException::class, 'does not support token creation');
 });

@@ -3,7 +3,7 @@
 namespace App\Services\Auth;
 
 use App\DTOs\Auth\RefreshTokenData;
-use InvalidArgumentException;
+use App\Exceptions\Auth\TokenCreationNotSupportedException;
 
 class RefreshAccessTokenAction
 {
@@ -13,7 +13,7 @@ class RefreshAccessTokenAction
     public function execute(RefreshTokenData $data): array
     {
         if (! method_exists($data->authenticatable, 'createToken')) {
-            throw new InvalidArgumentException('The given authenticatable does not support token creation.');
+            throw new TokenCreationNotSupportedException('The given authenticatable does not support token creation.');
         }
 
         if ($data->currentToken !== null && method_exists($data->currentToken, 'revoke')) {

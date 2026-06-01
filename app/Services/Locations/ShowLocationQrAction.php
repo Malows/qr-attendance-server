@@ -2,6 +2,7 @@
 
 namespace App\Services\Locations;
 
+use App\Exceptions\Locations\QrCodeNotFoundException;
 use App\Models\Location;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -12,7 +13,9 @@ class ShowLocationQrAction
     {
         $relativePath = $location->qrcode_path ?: "qrs/{$location->uuid}.png";
 
-        abort_unless(Storage::disk('public')->exists($relativePath), 404, 'QR code file not found.');
+        if (! Storage::disk('public')->exists($relativePath)) {
+            throw new QrCodeNotFoundException('QR code file not found.');
+        }
 
         $fullPath = Storage::disk('public')->path($relativePath);
 

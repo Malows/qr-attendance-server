@@ -2,6 +2,9 @@
 
 use App\Exceptions\Attendances\AlreadyCheckedInException;
 use App\Exceptions\Attendances\NoOpenAttendanceException;
+use App\Exceptions\Auth\AuthenticatableNotPersistableException;
+use App\Exceptions\Auth\TokenCreationNotSupportedException;
+use App\Exceptions\Locations\QrCodeNotFoundException;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -76,5 +79,35 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json([
                 'error' => $exception->getMessage(),
             ], 422);
+        });
+
+        $exceptions->render(function (TokenCreationNotSupportedException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => $exception->getMessage(),
+            ], 422);
+        });
+
+        $exceptions->render(function (AuthenticatableNotPersistableException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => $exception->getMessage(),
+            ], 422);
+        });
+
+        $exceptions->render(function (QrCodeNotFoundException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => $exception->getMessage(),
+            ], 404);
         });
     })->create();
