@@ -9,6 +9,7 @@ use App\Http\Requests\Employees\CheckInRequest;
 use App\Http\Requests\Employees\CheckOutRequest;
 use App\Http\Requests\Employees\IndexEmployeeAttendanceRequest;
 use App\Http\Resources\Attendance\AttendanceResource;
+use App\Http\Resources\Location\LocationResource;
 use App\Models\Location;
 use App\Services\Attendances\CheckInAction;
 use App\Services\Attendances\CheckOutAction;
@@ -102,6 +103,6 @@ class AttendanceController extends Controller
         $employee = $request->user();
         $locations = $action->execute($employee);
 
-        return response()->json($locations);
+        return response()->json(LocationResource::collection($locations)->resolve());
     }
 }

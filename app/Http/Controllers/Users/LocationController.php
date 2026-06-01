@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\Locations\IndexRequest;
 use App\Http\Requests\Users\Locations\StoreRequest;
 use App\Http\Requests\Users\Locations\UpdateRequest;
+use App\Http\Resources\Location\LocationResource;
 use App\Models\Location;
 use App\Services\Locations\CreateLocationAction;
 use App\Services\Locations\DeleteLocationAction;
@@ -23,7 +24,7 @@ class LocationController extends Controller
     {
         $locations = $action->execute($request->user());
 
-        return response()->json($locations);
+        return response()->json(LocationResource::collection($locations)->resolve());
     }
 
     /**
@@ -35,7 +36,7 @@ class LocationController extends Controller
 
         $location = $action->execute($request->user(), $validated);
 
-        return response()->json($location, 201);
+        return response()->json((new LocationResource($location))->resolve(), 201);
     }
 
     /**
@@ -47,7 +48,7 @@ class LocationController extends Controller
 
         $location = $action->execute($location);
 
-        return response()->json($location);
+        return response()->json((new LocationResource($location))->resolve());
     }
 
     /**
@@ -59,7 +60,7 @@ class LocationController extends Controller
 
         $location = $action->execute($location, $validated);
 
-        return response()->json($location);
+        return response()->json((new LocationResource($location))->resolve());
     }
 
     /**
