@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\DTOs\Auth\LoginData;
 use App\Services\Auth\AuthenticateUserAction;
 use App\Services\Auth\OAuthPasswordGrantClient;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -27,7 +28,7 @@ it('authenticates user in testing environment with valid password', function () 
         'force_password_change' => false,
     ]);
 
-    $result = $this->action->execute('unit-user@example.com', 'password123');
+    $result = $this->action->execute(new LoginData('unit-user@example.com', 'password123'));
 
     expect($result['user']->id)->toBe($user->id);
     expect($result['token_type'])->toBe('Bearer');
@@ -41,7 +42,7 @@ it('allows login without password when force password change is enabled', functi
         'force_password_change' => true,
     ]);
 
-    $result = $this->action->execute('force-change@example.com', null);
+    $result = $this->action->execute(new LoginData('force-change@example.com', null));
 
     expect($result['user']->id)->toBe($user->id);
     expect($result['force_password_change'])->toBeTrue();
@@ -55,6 +56,6 @@ it('throws validation exception for invalid password', function () {
         'force_password_change' => false,
     ]);
 
-    expect(fn () => $this->action->execute('invalid-pass@example.com', 'wrong-password'))
+    expect(fn () => $this->action->execute(new LoginData('invalid-pass@example.com', 'wrong-password')))
         ->toThrow(ValidationException::class);
 });

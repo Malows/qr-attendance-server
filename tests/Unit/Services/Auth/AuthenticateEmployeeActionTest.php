@@ -2,6 +2,7 @@
 
 use App\Models\Employee;
 use App\Models\User;
+use App\DTOs\Auth\LoginData;
 use App\Services\Auth\AuthenticateEmployeeAction;
 use App\Services\Auth\OAuthPasswordGrantClient;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -31,7 +32,7 @@ it('authenticates employee in testing environment with valid password', function
         'force_password_change' => false,
     ]);
 
-    $result = $this->action->execute('employee-unit@example.com', 'password123');
+    $result = $this->action->execute(new LoginData('employee-unit@example.com', 'password123'));
 
     expect($result['employee']->id)->toBe($employee->id);
     expect($result['token_type'])->toBe('Bearer');
@@ -47,7 +48,7 @@ it('allows employee login without password when force password change is enabled
         'force_password_change' => true,
     ]);
 
-    $result = $this->action->execute('employee-force-change@example.com', null);
+    $result = $this->action->execute(new LoginData('employee-force-change@example.com', null));
 
     expect($result['employee']->id)->toBe($employee->id);
     expect($result['force_password_change'])->toBeTrue();
@@ -62,6 +63,6 @@ it('throws validation exception when employee is not found or inactive', functio
         'is_active' => false,
     ]);
 
-    expect(fn () => $this->action->execute('inactive-employee@example.com', 'password123'))
+    expect(fn () => $this->action->execute(new LoginData('inactive-employee@example.com', 'password123')))
         ->toThrow(ValidationException::class);
 });

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Users;
 
+use App\DTOs\Attendances\AttendanceData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\Attendances\IndexRequest;
 use App\Http\Requests\Users\Attendances\StoreRequest;
@@ -33,7 +34,7 @@ class AttendanceController extends Controller
     {
         $validated = $request->validated();
 
-        $attendance = $action->execute($validated);
+        $attendance = $action->execute(AttendanceData::fromArray($validated));
 
         return response()->json((new AttendanceResource($attendance))->resolve(), 201);
     }
@@ -55,7 +56,7 @@ class AttendanceController extends Controller
     {
         $validated = $request->validated();
 
-        $attendance = $action->execute($attendance, $validated);
+        $attendance = $action->execute($attendance, AttendanceData::fromArray($validated));
 
         return response()->json((new AttendanceResource($attendance))->resolve());
     }

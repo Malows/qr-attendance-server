@@ -2,6 +2,8 @@
 
 use App\Exceptions\Attendances\AlreadyCheckedInException;
 use App\Exceptions\Attendances\NoOpenAttendanceException;
+use App\DTOs\Attendances\CheckInData;
+use App\DTOs\Attendances\CheckOutData;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
@@ -19,11 +21,11 @@ it('creates attendance and marks out-of-radius correctly on check-in', function 
         'radius' => 100,
     ]);
 
-    $attendance = app(CheckInAction::class)->execute($employee, $location, [
-        'latitude' => 40.7128,
-        'longitude' => -74.0060,
-        'notes' => 'Unit check-in',
-    ]);
+    $attendance = app(CheckInAction::class)->execute(
+        $employee,
+        $location,
+        new CheckInData(40.7128, -74.0060, 'Unit check-in')
+    );
 
     expect($attendance)->toBeInstanceOf(Attendance::class);
     expect($attendance->employee_id)->toBe($employee->id);
@@ -42,10 +44,11 @@ it('throws AlreadyCheckedInException with open attendance details', function () 
     ]);
 
     try {
-        app(CheckInAction::class)->execute($employee, $location, [
-            'latitude' => 40.7128,
-            'longitude' => -74.0060,
-        ]);
+        app(CheckInAction::class)->execute(
+            $employee,
+            $location,
+            new CheckInData(40.7128, -74.0060)
+        );
 
         $this->fail('Expected AlreadyCheckedInException was not thrown.');
     } catch (AlreadyCheckedInException $exception) {
@@ -72,11 +75,10 @@ it('checks out latest open attendance and updates coordinates', function () {
         'notes' => 'Initial note',
     ]);
 
-    $checkedOut = app(CheckOutAction::class)->execute($employee, [
-        'latitude' => 40.7130,
-        'longitude' => -74.0062,
-        'notes' => 'Finalized shift',
-    ]);
+    $checkedOut = app(CheckOutAction::class)->execute(
+        $employee,
+        new CheckOutData(40.7130, -74.0062, 'Finalized shift')
+    );
 
     expect($checkedOut->id)->toBe($openAttendance->id);
     expect($checkedOut->check_out)->not->toBeNull();
@@ -88,8 +90,8 @@ it('checks out latest open attendance and updates coordinates', function () {
 it('throws NoOpenAttendanceException when employee has no open attendance', function () {
     $employee = Employee::factory()->create();
 
-    expect(fn () => app(CheckOutAction::class)->execute($employee, [
-        'latitude' => 40.7130,
-        'longitude' => -74.0062,
-    ]))->toThrow(NoOpenAttendanceException::class);
+    expect(fn () => app(CheckOutAction::class)->execute(
+        $employee,
+        new CheckOutData(40.7130, -74.0062)
+    ))->toThrow(NoOpenAttendanceException::class);
 });

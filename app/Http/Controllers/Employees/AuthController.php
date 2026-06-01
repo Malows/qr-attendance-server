@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Employees;
 
+use App\DTOs\Auth\LoginData;
+use App\DTOs\Auth\RefreshTokenData;
+use App\DTOs\Auth\UpdatePasswordData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employees\LoginRequest;
 use App\Http\Requests\Employees\UpdatePasswordRequest;
@@ -24,7 +27,7 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request, AuthenticateEmployeeAction $action)
     {
-        $data = $action->execute($request->username, $request->input('password'));
+        $data = $action->execute(LoginData::fromArray($request->only(['username', 'password'])));
 
         return response()->json((new AuthPayloadResource($data))->resolve());
     }
@@ -49,10 +52,12 @@ class AuthController extends Controller
         $employee = $request->user('employee');
 
         $tokens = $action->execute(
-            $employee,
-            $request->user('employee')->token(),
-            'employee_token',
-            true
+            new RefreshTokenData(
+                $employee,
+                $request->user('employee')->token(),
+                'employee_token',
+                true
+            )
         );
 
         return response()->json((new AuthPayloadResource([
@@ -82,7 +87,7 @@ class AuthController extends Controller
     public function updatePassword(UpdatePasswordRequest $request, UpdatePasswordAction $action)
     {
         $employee = $request->user('employee');
-        $action->execute($employee, $request->new_password);
+        $action->execute(new UpdatePasswordData($employee, $request->new_password));
 
         return response()->json([
             'message' => 'Contraseña actualizada correctamente.',

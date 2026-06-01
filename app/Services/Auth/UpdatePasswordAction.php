@@ -2,19 +2,20 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\UpdatePasswordData;
 use Illuminate\Support\Facades\Hash;
 use InvalidArgumentException;
 
 class UpdatePasswordAction
 {
-    public function execute(object $authenticatable, string $newPassword): void
+    public function execute(UpdatePasswordData $data): void
     {
-        if (! method_exists($authenticatable, 'save')) {
+        if (! method_exists($data->authenticatable, 'save')) {
             throw new InvalidArgumentException('The given authenticatable cannot be persisted.');
         }
 
-        $authenticatable->password = Hash::make($newPassword);
-        $authenticatable->force_password_change = false;
-        $authenticatable->save();
+        $data->authenticatable->password = Hash::make($data->newPassword);
+        $data->authenticatable->force_password_change = false;
+        $data->authenticatable->save();
     }
 }

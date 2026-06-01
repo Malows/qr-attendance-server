@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Users;
 
+use App\DTOs\Auth\LoginData;
+use App\DTOs\Auth\RefreshTokenData;
+use App\DTOs\Auth\RegisterUserData;
+use App\DTOs\Auth\UpdatePasswordData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RefreshTokenRequest;
@@ -22,7 +26,7 @@ class AuthController extends Controller
      */
     public function register(RegisterRequest $request, RegisterUserAction $action)
     {
-        $data = $action->execute($request->validated());
+        $data = $action->execute(RegisterUserData::fromArray($request->validated()));
 
         return response()->json((new AuthPayloadResource($data))->resolve(), 201);
     }
@@ -32,7 +36,7 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request, AuthenticateUserAction $action)
     {
-        $data = $action->execute($request->username, $request->password);
+        $data = $action->execute(LoginData::fromArray($request->only(['username', 'password'])));
 
         return response()->json((new AuthPayloadResource($data))->resolve());
     }
@@ -57,9 +61,11 @@ class AuthController extends Controller
         $user = $request->user();
 
         $tokens = $action->execute(
-            $user,
-            $request->user()->token(),
-            'auth_token'
+            new RefreshTokenData(
+                $user,
+                $request->user()->token(),
+                'auth_token'
+            )
         );
 
         return response()->json((new AuthPayloadResource([
@@ -87,7 +93,7 @@ class AuthController extends Controller
     public function updatePassword(UpdatePasswordRequest $request, UpdatePasswordAction $action)
     {
         $user = $request->user('api');
-        $action->execute($user, $request->new_password);
+        $action->execute(new UpdatePasswordData($user, $request->new_password));
 
         return response()->json([
             'message' => 'Contraseña actualizada correctamente.',

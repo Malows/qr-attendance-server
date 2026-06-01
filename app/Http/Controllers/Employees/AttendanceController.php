@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Employees;
 
+use App\DTOs\Attendances\CheckInData;
+use App\DTOs\Attendances\CheckOutData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employees\CheckInRequest;
 use App\Http\Requests\Employees\CheckOutRequest;
@@ -43,7 +45,7 @@ class AttendanceController extends Controller
         // Get the location to check geofencing
         $location = Location::findOrFail($validated['location_id']);
 
-        $attendance = $action->execute($employee, $location, $validated);
+        $attendance = $action->execute($employee, $location, CheckInData::fromArray($validated));
 
         return response()->json((new AttendanceResource($attendance->load('location')))->resolve(), 201);
     }
@@ -58,7 +60,7 @@ class AttendanceController extends Controller
 
         $validated = $request->validated();
 
-        $attendance = $action->execute($employee, $validated);
+        $attendance = $action->execute($employee, CheckOutData::fromArray($validated));
 
         return response()->json((new AttendanceResource($attendance->load('location')))->resolve());
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\DTOs\Auth\RefreshTokenData;
 use App\Services\Auth\RefreshAccessTokenAction;
 
 it('revokes current token and returns refreshed token payload by default', function () {
@@ -35,7 +36,7 @@ it('revokes current token and returns refreshed token payload by default', funct
         }
     };
 
-    $result = $action->execute($authenticatable, $currentToken, 'auth_token');
+    $result = $action->execute(new RefreshTokenData($authenticatable, $currentToken, 'auth_token'));
 
     expect($currentToken->revoked)->toBeTrue();
     expect($result)->toBe([
@@ -69,12 +70,12 @@ it('can use token model id as refresh token for employee flow', function () {
         }
     };
 
-    $result = $action->execute(
+    $result = $action->execute(new RefreshTokenData(
         $authenticatable,
         null,
         'employee_token',
         true
-    );
+    ));
 
     expect($result)->toBe([
         'access_token' => 'employee-access-token',
@@ -110,7 +111,7 @@ it('does not fail when current token does not support revoke', function () {
         public string $id = 'legacy-token';
     };
 
-    $result = $action->execute($authenticatable, $currentToken, 'auth_token');
+    $result = $action->execute(new RefreshTokenData($authenticatable, $currentToken, 'auth_token'));
 
     expect($result['access_token'])->toBe('token');
     expect($result['refresh_token'])->toBe('refresh');
@@ -124,6 +125,6 @@ it('throws when authenticatable cannot create tokens', function () {
         public string $name = 'invalid';
     };
 
-    expect(fn () => $action->execute($invalidAuthenticatable, null, 'auth_token'))
+    expect(fn () => $action->execute(new RefreshTokenData($invalidAuthenticatable, null, 'auth_token')))
         ->toThrow(InvalidArgumentException::class, 'does not support token creation');
 });

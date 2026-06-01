@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\RefreshTokenData;
 use InvalidArgumentException;
 
 class RefreshAccessTokenAction
@@ -9,23 +10,19 @@ class RefreshAccessTokenAction
     /**
      * @return array{access_token:string, refresh_token:int|string, token_type:string, expires_in:int}
      */
-    public function execute(
-        object $authenticatable,
-        ?object $currentToken,
-        string $tokenName,
-        bool $useTokenModelIdForRefreshToken = false
-    ): array {
-        if (! method_exists($authenticatable, 'createToken')) {
+    public function execute(RefreshTokenData $data): array
+    {
+        if (! method_exists($data->authenticatable, 'createToken')) {
             throw new InvalidArgumentException('The given authenticatable does not support token creation.');
         }
 
-        if ($currentToken !== null && method_exists($currentToken, 'revoke')) {
-            $currentToken->revoke();
+        if ($data->currentToken !== null && method_exists($data->currentToken, 'revoke')) {
+            $data->currentToken->revoke();
         }
 
-        $tokenResult = $authenticatable->createToken($tokenName);
+        $tokenResult = $data->authenticatable->createToken($data->tokenName);
 
-        $refreshToken = $useTokenModelIdForRefreshToken
+        $refreshToken = $data->useTokenModelIdForRefreshToken
             ? $tokenResult->token->id // @phpstan-ignore-line
             : $tokenResult->accessTokenId;
 

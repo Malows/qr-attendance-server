@@ -2,16 +2,14 @@
 
 namespace App\Services\Attendances;
 
+use App\DTOs\Attendances\AttendanceData;
 use App\Models\Attendance;
 
 class CreateAttendanceAction
 {
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    public function execute(array $data): Attendance
+    public function execute(AttendanceData $data): Attendance
     {
-        $attendance = Attendance::create($data);
+        $attendance = Attendance::create($data->toArray());
 
         return $attendance->load(['employee', 'location']);
     }

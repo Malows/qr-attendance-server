@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\LoginData;
 use App\Models\User;
 use Exception;
 use Illuminate\Http\Client\RequestException;
@@ -20,16 +21,16 @@ class AuthenticateUserAction
      *
      * @throws ValidationException
      */
-    public function execute(string $username, ?string $password): array
+    public function execute(LoginData $data): array
     {
         try {
             if (app()->environment('testing')) {
-                $user = User::where('email', $username)
+                $user = User::where('email', $data->username)
                     ->with('roles:id,name')
                     ->firstOrFail();
 
                 if ($user->force_password_change) {
-                    if (! $password || $user->password === null || empty($password)) {
+                    if (! $data->password || $user->password === null || empty($data->password)) {
                         $tokenResult = $user->createToken('user_token');
 
                         return [
@@ -44,7 +45,7 @@ class AuthenticateUserAction
                     }
                 }
 
-                if (! $user->force_password_change && ! Hash::check((string) $password, (string) $user->password)) {
+                if (! $user->force_password_change && ! Hash::check((string) $data->password, (string) $user->password)) {
                     throw ValidationException::withMessages([
                         'username' => [__('messages.login.invalid_credentials')],
                     ]);
@@ -67,12 +68,12 @@ class AuthenticateUserAction
                 'grant_type' => 'password',
                 'client_id' => config('services.passport.users_client_id'),
                 'client_secret' => config('services.passport.users_client_secret'),
-                'username' => $username,
-                'password' => $password,
+                'username' => $data->username,
+                'password' => $data->password,
                 'scope' => '',
             ]);
 
-            $user = User::where('email', $username)
+            $user = User::where('email', $data->username)
                 ->with('roles:id,name')
                 ->firstOrFail();
 

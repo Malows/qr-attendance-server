@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\LoginData;
 use App\Models\Employee;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Hash;
@@ -18,12 +19,12 @@ class AuthenticateEmployeeAction
      *
      * @throws ValidationException
      */
-    public function execute(string $username, ?string $password): array
+    public function execute(LoginData $data): array
     {
         $employee = Employee::where('is_active', true)
-            ->where(function ($query) use ($username) {
-                $query->where('email', $username)
-                    ->orWhere('employee_code', $username);
+            ->where(function ($query) use ($data) {
+                $query->where('email', $data->username)
+                    ->orWhere('employee_code', $data->username);
             })
             ->first();
 
@@ -34,7 +35,7 @@ class AuthenticateEmployeeAction
         }
 
         if (app()->environment('testing') || $employee->force_password_change) {
-            if ($employee->force_password_change && ! $password) {
+            if ($employee->force_password_change && ! $data->password) {
                 $tokenResult = $employee->createToken('employee_token');
 
                 return [
@@ -48,7 +49,7 @@ class AuthenticateEmployeeAction
                 ];
             }
 
-            if (! $employee->force_password_change && ! Hash::check((string) $password, (string) $employee->password)) {
+            if (! $employee->force_password_change && ! Hash::check((string) $data->password, (string) $employee->password)) {
                 throw ValidationException::withMessages([
                     'username' => [__('messages.login.invalid_credentials')],
                 ]);
@@ -72,8 +73,8 @@ class AuthenticateEmployeeAction
                 'grant_type' => 'password',
                 'client_id' => config('services.passport.employees_client_id'),
                 'client_secret' => config('services.passport.employees_client_secret'),
-                'username' => $username,
-                'password' => $password,
+                'username' => $data->username,
+                'password' => $data->password,
                 'provider' => 'employees',
                 'scope' => '',
             ]);
