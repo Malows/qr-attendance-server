@@ -10,14 +10,17 @@ use App\Http\Requests\Users\Roles\RevokeRolesRequest;
 use App\Http\Requests\Users\Roles\SyncRolesRequest;
 use App\Http\Requests\Users\Roles\ViewRolesRequest;
 use App\Models\User;
-use App\Services\UserService;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use App\Services\RoleCatalogService;
+use App\Services\Roles\AssignRoleAction;
+use App\Services\Roles\GivePermissionAction;
+use App\Services\Roles\RemoveRoleAction;
+use App\Services\Roles\RevokePermissionAction;
+use App\Services\Roles\SyncRolesAction;
 
 class RoleController extends Controller
 {
     public function __construct(
-        private UserService $userService
+        private RoleCatalogService $roleCatalogService
     ) {}
 
     /**
@@ -25,7 +28,7 @@ class RoleController extends Controller
      */
     public function index(ViewRolesRequest $request)
     {
-        $roles = Role::with('permissions')->get();
+        $roles = $this->roleCatalogService->getRoles();
 
         return response()->json($roles);
     }
@@ -35,7 +38,7 @@ class RoleController extends Controller
      */
     public function permissions(ViewRolesRequest $request)
     {
-        $permissions = Permission::all();
+        $permissions = $this->roleCatalogService->getPermissions();
 
         return response()->json($permissions);
     }
@@ -43,11 +46,11 @@ class RoleController extends Controller
     /**
      * Assign a role to a user.
      */
-    public function assignRole(AssignRolesRequest $request, User $user)
+    public function assignRole(AssignRolesRequest $request, User $user, AssignRoleAction $action)
     {
         $validated = $request->validated();
 
-        $updatedUser = $this->userService->assignRoleToUser($user, $validated['role']);
+        $updatedUser = $action->execute($user, $validated['role']);
 
         return response()->json([
             'message' => 'Role assigned successfully',
@@ -58,11 +61,11 @@ class RoleController extends Controller
     /**
      * Remove a role from a user.
      */
-    public function removeRole(RevokeRolesRequest $request, User $user)
+    public function removeRole(RevokeRolesRequest $request, User $user, RemoveRoleAction $action)
     {
         $validated = $request->validated();
 
-        $updatedUser = $this->userService->removeRoleFromUser($user, $validated['role']);
+        $updatedUser = $action->execute($user, $validated['role']);
 
         return response()->json([
             'message' => 'Role removed successfully',
@@ -73,11 +76,11 @@ class RoleController extends Controller
     /**
      * Sync roles for a user (replace all roles).
      */
-    public function syncRoles(SyncRolesRequest $request, User $user)
+    public function syncRoles(SyncRolesRequest $request, User $user, SyncRolesAction $action)
     {
         $validated = $request->validated();
 
-        $updatedUser = $this->userService->syncRolesForUser($user, $validated['roles']);
+        $updatedUser = $action->execute($user, $validated['roles']);
 
         return response()->json([
             'message' => 'Roles synced successfully',
@@ -88,11 +91,11 @@ class RoleController extends Controller
     /**
      * Give a specific permission to a user.
      */
-    public function givePermission(AssignPermissionsRequest $request, User $user)
+    public function givePermission(AssignPermissionsRequest $request, User $user, GivePermissionAction $action)
     {
         $validated = $request->validated();
 
-        $updatedUser = $this->userService->givePermissionToUser($user, $validated['permission']);
+        $updatedUser = $action->execute($user, $validated['permission']);
 
         return response()->json([
             'message' => 'Permission granted successfully',
@@ -103,11 +106,11 @@ class RoleController extends Controller
     /**
      * Revoke a specific permission from a user.
      */
-    public function revokePermission(RevokePermissionsRequest $request, User $user)
+    public function revokePermission(RevokePermissionsRequest $request, User $user, RevokePermissionAction $action)
     {
         $validated = $request->validated();
 
-        $updatedUser = $this->userService->revokePermissionFromUser($user, $validated['permission']);
+        $updatedUser = $action->execute($user, $validated['permission']);
 
         return response()->json([
             'message' => 'Permission revoked successfully',

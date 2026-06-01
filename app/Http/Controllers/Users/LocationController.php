@@ -7,19 +7,21 @@ use App\Http\Requests\Users\Locations\IndexRequest;
 use App\Http\Requests\Users\Locations\StoreRequest;
 use App\Http\Requests\Users\Locations\UpdateRequest;
 use App\Models\Location;
+use App\Services\Locations\CreateLocationAction;
+use App\Services\Locations\DeleteLocationAction;
+use App\Services\Locations\ListUserLocationsAction;
+use App\Services\Locations\ShowLocationDetailsAction;
 use App\Services\Locations\ShowLocationQrAction;
+use App\Services\Locations\UpdateLocationAction;
 
 class LocationController extends Controller
 {
     /**
      * Display a listing of the user's locations.
      */
-    public function index(IndexRequest $request)
+    public function index(IndexRequest $request, ListUserLocationsAction $action)
     {
-        $locations = $request->user()
-            ->locations()
-            ->withCount('attendances')
-            ->get();
+        $locations = $action->execute($request->user());
 
         return response()->json($locations);
     }
@@ -27,11 +29,11 @@ class LocationController extends Controller
     /**
      * Store a newly created location.
      */
-    public function store(StoreRequest $request)
+    public function store(StoreRequest $request, CreateLocationAction $action)
     {
         $validated = $request->validated();
 
-        $location = $request->user()->locations()->create($validated);
+        $location = $action->execute($request->user(), $validated);
 
         return response()->json($location, 201);
     }
@@ -39,11 +41,11 @@ class LocationController extends Controller
     /**
      * Display the specified location.
      */
-    public function show(Location $location)
+    public function show(Location $location, ShowLocationDetailsAction $action)
     {
         $this->authorize('view', $location);
 
-        $location->load('attendances');
+        $location = $action->execute($location);
 
         return response()->json($location);
     }
@@ -51,11 +53,11 @@ class LocationController extends Controller
     /**
      * Update the specified location.
      */
-    public function update(UpdateRequest $request, Location $location)
+    public function update(UpdateRequest $request, Location $location, UpdateLocationAction $action)
     {
         $validated = $request->validated();
 
-        $location->update($validated);
+        $location = $action->execute($location, $validated);
 
         return response()->json($location);
     }
@@ -63,11 +65,11 @@ class LocationController extends Controller
     /**
      * Remove the specified location.
      */
-    public function destroy(Location $location)
+    public function destroy(Location $location, DeleteLocationAction $action)
     {
         $this->authorize('delete', $location);
 
-        $location->delete();
+        $action->execute($location);
 
         return response()->json(['message' => 'Location deleted successfully'], 200);
     }
