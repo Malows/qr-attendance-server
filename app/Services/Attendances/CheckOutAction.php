@@ -2,6 +2,7 @@
 
 namespace App\Services\Attendances;
 
+use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\Models\Attendance;
 use App\Models\Employee;
 use Illuminate\Support\Carbon;
@@ -11,7 +12,7 @@ class CheckOutAction
     /**
      * @param  array{latitude:numeric-string|float|int, longitude:numeric-string|float|int, notes?:string|null}  $data
      */
-    public function execute(Employee $employee, array $data): ?Attendance
+    public function execute(Employee $employee, array $data): Attendance
     {
         $attendance = Attendance::where('employee_id', $employee->id)
             ->whereNull('check_out')
@@ -19,7 +20,7 @@ class CheckOutAction
             ->first();
 
         if (! $attendance) {
-            return null;
+            throw new NoOpenAttendanceException;
         }
 
         $attendance->update([

@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers\Employees;
 
+use App\Exceptions\Attendances\AlreadyCheckedInException;
+use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employees\CheckInRequest;
 use App\Http\Requests\Employees\CheckOutRequest;
 use App\Http\Requests\Employees\IndexEmployeeAttendanceRequest;
-use App\Models\Attendance;
 use App\Models\Location;
 use App\Services\Attendances\CheckInAction;
 use App\Services\Attendances\CheckOutAction;
 use App\Services\Attendances\GetCurrentAttendanceAction;
+use App\Services\Attendances\ListEmployeeAttendancesAction;
+use App\Services\Attendances\ShowCurrentAttendanceAction;
+use App\Services\Locations\ListEmployeeLocationsAction;
 use Illuminate\Http\Request;
 
 class AttendanceController extends Controller
@@ -18,30 +22,11 @@ class AttendanceController extends Controller
     /**
      * Get employee's own attendances
      */
-    public function index(IndexEmployeeAttendanceRequest $request)
+    public function index(IndexEmployeeAttendanceRequest $request, ListEmployeeAttendancesAction $action)
     {
-        // Get authenticated employee from employee guard
         $employee = $request->user();
 
-        $query = Attendance::where('employee_id', $employee->id);
-
-        // Filter by date range
-        if ($request->has('start_date')) {
-            $query->whereDate('check_in', '>=', $request->input('start_date'));
-        }
-
-        if ($request->has('end_date')) {
-            $query->whereDate('check_in', '<=', $request->input('end_date'));
-        }
-
-        // Filter by location
-        if ($request->has('location_id')) {
-            $query->where('location_id', $request->input('location_id'));
-        }
-
-        $attendances = $query->with('location')
-            ->orderBy('check_in', 'desc')
-            ->get();
+        $attendances = $action->execute($employee, $request->validated());
 
         return response()->json($attendances);
     }
@@ -59,16 +44,12 @@ class AttendanceController extends Controller
         // Get the location to check geofencing
         $location = Location::findOrFail($validated['location_id']);
 
-        $attendance = $action->execute($employee, $location, $validated);
-
-        if (! $attendance) {
-            $openAttendance = Attendance::where('employee_id', $employee->id)
-                ->whereNull('check_out')
-                ->first();
-
+        try {
+            $attendance = $action->execute($employee, $location, $validated);
+        } catch (AlreadyCheckedInException $exception) {
             return response()->json([
-                'error' => __('messages.attendance.already_checked_in'),
-                'attendance' => $openAttendance,
+                'error' => $exception->getMessage(),
+                'attendance' => $exception->getOpenAttendance(),
             ], 422);
         }
 
@@ -85,11 +66,11 @@ class AttendanceController extends Controller
 
         $validated = $request->validated();
 
-        $attendance = $action->execute($employee, $validated);
-
-        if (! $attendance) {
+        try {
+            $attendance = $action->execute($employee, $validated);
+        } catch (NoOpenAttendanceException $exception) {
             return response()->json([
-                'error' => __('messages.attendance.no_open_attendance'),
+                'error' => $exception->getMessage(),
             ], 422);
         }
 
@@ -99,34 +80,20 @@ class AttendanceController extends Controller
     /**
      * Get current open attendance if exists
      */
-    public function current(Request $request, GetCurrentAttendanceAction $action)
+    public function current(Request $request, ShowCurrentAttendanceAction $action)
     {
-        // Get authenticated employee from employee guard
         $employee = $request->user();
 
-        $attendance = $action->execute($employee);
-
-        if (! $attendance) {
-            return response()->json([
-                'attendance' => null,
-            ]);
-        }
-
-        return response()->json($attendance);
+        return response()->json($action->execute($employee));
     }
 
     /**
      * Get available locations for check-in
      */
-    public function locations(Request $request)
+    public function locations(Request $request, ListEmployeeLocationsAction $action)
     {
-        // Get authenticated employee from employee guard
         $employee = $request->user();
-
-        // Get all active locations belonging to the employee's user
-        $locations = Location::where('user_id', $employee->user_id)
-            ->where('is_active', true)
-            ->get();
+        $locations = $action->execute($employee);
 
         return response()->json($locations);
     }

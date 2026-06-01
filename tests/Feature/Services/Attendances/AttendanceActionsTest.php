@@ -1,5 +1,7 @@
 <?php
 
+use App\Exceptions\Attendances\AlreadyCheckedInException;
+use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
@@ -28,22 +30,25 @@ test('check in action creates attendance for employee and location', function ()
     expect($attendance?->is_out_of_radius)->toBeFalse();
 });
 
-test('check in action returns null when employee already has open attendance', function () {
+test('check in action throws exception when employee already has open attendance', function () {
     $employee = Employee::factory()->create();
     $location = Location::factory()->create();
 
-    Attendance::factory()->create([
+    $openAttendance = Attendance::factory()->create([
         'employee_id' => $employee->id,
         'location_id' => $location->id,
         'check_out' => null,
     ]);
 
-    $attendance = app(CheckInAction::class)->execute($employee, $location, [
-        'latitude' => 40.7128,
-        'longitude' => -74.0060,
-    ]);
-
-    expect($attendance)->toBeNull();
+    try {
+        app(CheckInAction::class)->execute($employee, $location, [
+            'latitude' => 40.7128,
+            'longitude' => -74.0060,
+        ]);
+        $this->fail('Expected AlreadyCheckedInException was not thrown.');
+    } catch (AlreadyCheckedInException $exception) {
+        expect($exception->getOpenAttendance()?->id)->toBe($openAttendance->id);
+    }
 });
 
 test('check out action updates latest open attendance', function () {
@@ -71,15 +76,13 @@ test('check out action updates latest open attendance', function () {
     expect($checkedOut?->notes)->toBe('End note');
 });
 
-test('check out action returns null when no open attendance exists', function () {
+test('check out action throws exception when no open attendance exists', function () {
     $employee = Employee::factory()->create();
 
-    $checkedOut = app(CheckOutAction::class)->execute($employee, [
+    expect(fn () => app(CheckOutAction::class)->execute($employee, [
         'latitude' => 40.7130,
         'longitude' => -74.0062,
-    ]);
-
-    expect($checkedOut)->toBeNull();
+    ]))->toThrow(NoOpenAttendanceException::class);
 });
 
 test('get current attendance action returns open attendance with location relation', function () {
