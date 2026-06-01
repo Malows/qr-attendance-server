@@ -25,6 +25,12 @@ class RegisterUserAction
             $supervisorRole = Role::findByName('supervisor', 'api');
             $user->assignRole($supervisorRole);
 
+            if (function_exists('activity') && app()->bound('config')) {
+                activity()
+                    ->performedOn($user)
+                    ->log('user.registered');
+            }
+
             $tokenResult = $user->createToken('auth_token');
 
             return [
