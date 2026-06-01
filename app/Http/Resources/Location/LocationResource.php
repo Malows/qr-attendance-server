@@ -11,6 +11,25 @@ class LocationResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            'id' => $this->id,
+            'user_id' => $this->user_id,
+            'name' => $this->name,
+            'address' => $this->address,
+            'city' => $this->city,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
+            'radius' => $this->radius,
+            'description' => $this->description,
+            'is_active' => $this->is_active,
+            'uuid' => $this->uuid,
+            'qrcode_path' => $this->qrcode_path,
+            'qrcode_url' => $this->qrcode_url,
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
+            'deleted_at' => $this->deleted_at,
+            'user' => $this->whenLoaded('user'),
+            'employees' => $this->whenLoaded('employees'),
+        ];
     }
 }
