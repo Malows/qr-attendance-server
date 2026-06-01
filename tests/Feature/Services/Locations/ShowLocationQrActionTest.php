@@ -2,8 +2,8 @@
 
 use App\Models\Location;
 use App\Services\Locations\ShowLocationQrAction;
+use App\Exceptions\Locations\QrCodeNotFoundException;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 test('show location qr action returns png response when qr file exists', function () {
     Storage::fake('public');
@@ -28,7 +28,7 @@ test('show location qr action aborts with 404 when qr file does not exist', func
         ]);
     });
 
-    $this->expectException(HttpException::class);
+    $this->expectException(QrCodeNotFoundException::class);
     $this->expectExceptionMessage('QR code file not found.');
 
     app(ShowLocationQrAction::class)->execute($location);
