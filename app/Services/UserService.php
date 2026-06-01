@@ -6,7 +6,6 @@ use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class UserService
@@ -109,56 +108,6 @@ class UserService
         ]);
 
         return $employee;
-    }
-
-    /**
-     * Assign a role to a user
-     */
-    public function assignRoleToUser(User $user, string $roleName): User
-    {
-        $user->assignRole($roleName);
-
-        return $user->load('roles', 'permissions');
-    }
-
-    /**
-     * Remove a role from a user
-     */
-    public function removeRoleFromUser(User $user, string $roleName): User
-    {
-        $user->removeRole($roleName);
-
-        return $user->load('roles', 'permissions');
-    }
-
-    /**
-     * Sync roles for a user (replace all roles)
-     */
-    public function syncRolesForUser(User $user, array $roles): User
-    {
-        $user->syncRoles($roles);
-
-        return $user->load('roles', 'permissions');
-    }
-
-    /**
-     * Give a permission to a user
-     */
-    public function givePermissionToUser(User $user, string $permissionName): User
-    {
-        $user->givePermissionTo($permissionName);
-
-        return $user->load('roles', 'permissions');
-    }
-
-    /**
-     * Revoke a permission from a user
-     */
-    public function revokePermissionFromUser(User $user, string $permissionName): User
-    {
-        $user->revokePermissionTo($permissionName);
-
-        return $user->load('roles', 'permissions');
     }
 
     /**

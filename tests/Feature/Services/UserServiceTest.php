@@ -150,50 +150,6 @@ test('resets employee password', function () {
     expect($resetEmployee->force_password_change)->toBeTrue();
 });
 
-test('assigns role to user', function () {
-    $user = User::factory()->create();
-
-    $updatedUser = $this->service->assignRoleToUser($user, 'manager');
-
-    expect($updatedUser->hasRole('manager'))->toBeTrue();
-});
-
-test('removes role from user', function () {
-    $user = User::factory()->create();
-    $user->assignRole($this->managerRole);
-
-    $updatedUser = $this->service->removeRoleFromUser($user, 'manager');
-
-    expect($updatedUser->hasRole('manager', 'api'))->toBeFalse();
-});
-
-test('syncs roles for user', function () {
-    $user = User::factory()->create();
-    $user->assignRole($this->supervisorRole);
-
-    $updatedUser = $this->service->syncRolesForUser($user, ['manager', 'supervisor']);
-
-    expect($updatedUser->hasRole('manager'))->toBeTrue();
-    expect($updatedUser->hasRole('supervisor', 'api'))->toBeTrue();
-});
-
-test('gives permission to user', function () {
-    $user = User::factory()->create();
-
-    $updatedUser = $this->service->givePermissionToUser($user, 'view-users');
-
-    expect($updatedUser->hasPermissionTo('view-users'))->toBeTrue();
-});
-
-test('revokes permission from user', function () {
-    $user = User::factory()->create();
-    $user->givePermissionTo($this->viewPermission);
-
-    $updatedUser = $this->service->revokePermissionFromUser($user, 'view-users');
-
-    expect($updatedUser->hasPermissionTo('view-users', 'api'))->toBeFalse();
-});
-
 test('builds users query with search filter', function () {
     User::factory()->create(['name' => 'John Doe']);
     User::factory()->create(['name' => 'Jane Smith']);

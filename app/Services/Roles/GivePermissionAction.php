@@ -3,16 +3,15 @@
 namespace App\Services\Roles;
 
 use App\Models\User;
-use App\Services\UserService;
 
 class GivePermissionAction
 {
     public function __construct(
-        private UserService $userService
+        private UserRolePermissionService $service
     ) {}
 
     public function execute(User $user, string $permission): User
     {
-        return $this->userService->givePermissionToUser($user, $permission);
+        return $this->service->givePermission($user, $permission);
     }
 }

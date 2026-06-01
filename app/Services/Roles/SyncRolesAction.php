@@ -3,12 +3,11 @@
 namespace App\Services\Roles;
 
 use App\Models\User;
-use App\Services\UserService;
 
 class SyncRolesAction
 {
     public function __construct(
-        private UserService $userService
+        private UserRolePermissionService $service
     ) {}
 
     /**
@@ -16,6 +15,6 @@ class SyncRolesAction
      */
     public function execute(User $user, array $roles): User
     {
-        return $this->userService->syncRolesForUser($user, $roles);
+        return $this->service->syncRoles($user, $roles);
     }
 }
