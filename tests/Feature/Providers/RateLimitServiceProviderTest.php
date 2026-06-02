@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
 test('rate limiter configurations are properly defined', function () {
@@ -79,6 +81,63 @@ test('attendance-general rate limiter allows 6 requests per minute', function ()
     $limit = $limiter($request);
 
     expect($limit)->toBeInstanceOf(Limit::class);
+});
+
+test('login limiter response callback returns json with 429', function () {
+    $limiter = RateLimiter::limiter('login');
+
+    $request = Request::create('/api/users/login', 'POST', ['email' => 'user@example.com']);
+
+    $limit = $limiter($request);
+
+    $response = ($limit->responseCallback)($request, []);
+
+    expect($response->getStatusCode())->toBe(429);
+    expect($response->getData(true))->toBe([
+        'message' => 'Too many login attempts. Please try again later.',
+    ]);
+});
+
+test('attendance critical limiter logs and returns translated response', function () {
+    Log::shouldReceive('warning')
+        ->once()
+        ->withArgs(function ($message, $context) {
+            return $message === 'Rate limit exceeded for critical attendance operation'
+                && ($context['attempts'] ?? null) === 10;
+        });
+
+    $limiter = RateLimiter::limiter('attendance-critical');
+
+    $request = Request::create('/api/employees/attendances/check-in', 'POST');
+    $request->setUserResolver(fn () => (object) ['id' => 99]);
+
+    $limit = $limiter($request);
+
+    $response = ($limit->responseCallback)($request, ['Retry-After' => 60]);
+
+    expect($response->getStatusCode())->toBe(429);
+    expect($response->headers->get('Retry-After'))->toBe('60');
+});
+
+test('attendance general limiter logs and returns translated response', function () {
+    Log::shouldReceive('info')
+        ->once()
+        ->withArgs(function ($message, $context) {
+            return $message === 'Rate limit exceeded for general attendance operation'
+                && ($context['attempts'] ?? null) === 6;
+        });
+
+    $limiter = RateLimiter::limiter('attendance-general');
+
+    $request = Request::create('/api/employees/attendances', 'GET');
+    $request->setUserResolver(fn () => (object) ['id' => 100]);
+
+    $limit = $limiter($request);
+
+    $response = ($limit->responseCallback)($request, ['Retry-After' => 30]);
+
+    expect($response->getStatusCode())->toBe(429);
+    expect($response->headers->get('Retry-After'))->toBe('30');
 });
 
 test('rate limiters use user id when authenticated', function () {

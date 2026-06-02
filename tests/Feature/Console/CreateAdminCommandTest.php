@@ -127,6 +127,16 @@ test('command fails with mismatched password confirmation', function () {
     expect(User::where('email', 'test@admin.com')->exists())->toBeFalse();
 });
 
+test('command fails when password is too short', function () {
+    $this->artisan('admin:create')
+        ->expectsQuestion('Email del administrador', 'short@admin.com')
+        ->expectsQuestion('Nombre del administrador', 'Short Admin')
+        ->expectsQuestion('Contraseña del administrador (mínimo 8 caracteres)', 'short')
+        ->assertExitCode(1);
+
+    expect(User::where('email', 'short@admin.com')->exists())->toBeFalse();
+});
+
 test('command shows admin count when multiple exist', function () {
     // Arrange: Create multiple administrators
     $admin1 = User::factory()->create();
@@ -156,4 +166,20 @@ test('command assigns all permissions to created admin', function () {
     foreach ($allPermissions as $permission) {
         expect($admin->hasPermissionTo($permission))->toBeTrue();
     }
+});
+
+test('command reports error when admin creation fails', function () {
+    User::creating(function () {
+        throw new \Exception('boom');
+    });
+
+    $this->artisan('admin:create', [
+        '--email' => 'fail@admin.com',
+        '--name' => 'Fail Admin',
+        '--password' => 'password123',
+    ])
+        ->expectsOutput('❌ Error al crear el administrador: boom')
+        ->assertExitCode(1);
+
+    User::flushEventListeners();
 });

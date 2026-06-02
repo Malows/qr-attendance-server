@@ -305,3 +305,40 @@ test('employee update is logged in activity log', function () {
         'event' => 'updated',
     ]);
 });
+
+test('employee findForPassport resolves by email and employee_code', function () {
+    $employee = Employee::factory()->create([
+        'email' => 'passport@example.com',
+        'employee_code' => 'EMP-PASS',
+    ]);
+
+    $client = new \Laravel\Passport\Bridge\Client('client-id');
+
+    $byEmail = (new Employee)->findForPassport('passport@example.com', $client);
+    $byCode = (new Employee)->findForPassport('EMP-PASS', $client);
+
+    expect($byEmail->id)->toBe($employee->id);
+    expect($byCode->id)->toBe($employee->id);
+});
+
+test('employee activity log options are configured', function () {
+    $employee = new Employee;
+    $options = $employee->getActivitylogOptions();
+
+    expect($options->logAttributes)->toBe([
+        'user_id',
+        'first_name',
+        'last_name',
+        'email',
+        'phone',
+        'employee_code',
+        'hire_date',
+        'position',
+        'notes',
+        'is_active',
+        'force_password_change',
+    ]);
+    expect($options->logOnlyDirty)->toBeTrue();
+    expect($options->logEmptyChanges)->toBeFalse();
+    expect($options->dontLogIfAttributesChangedOnly)->toBe(['password', 'remember_token']);
+});

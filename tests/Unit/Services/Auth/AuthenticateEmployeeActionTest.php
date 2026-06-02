@@ -6,6 +6,9 @@ use App\DTOs\Auth\LoginData;
 use App\Services\Auth\AuthenticateEmployeeAction;
 use App\Services\Auth\OAuthPasswordGrantClient;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use GuzzleHttp\Psr7\Response as Psr7Response;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -21,6 +24,11 @@ beforeEach(function () {
 
     $this->owner = User::factory()->create();
     $this->action = new AuthenticateEmployeeAction(new OAuthPasswordGrantClient);
+    $this->originalEnv = app()->environment();
+});
+
+afterEach(function () {
+    app()->detectEnvironment(fn () => $this->originalEnv);
 });
 
 it('authenticates employee in testing environment with valid password', function () {
@@ -65,4 +73,74 @@ it('throws validation exception when employee is not found or inactive', functio
 
     expect(fn () => $this->action->execute(new LoginData('inactive-employee@example.com', 'password123')))
         ->toThrow(ValidationException::class);
+});
+
+it('authenticates employee via oauth in non-testing environment', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    $employee = Employee::factory()->create([
+        'user_id' => $this->owner->id,
+        'email' => 'oauth-employee@example.com',
+        'password' => Hash::make('password123'),
+        'is_active' => true,
+        'force_password_change' => false,
+    ]);
+
+    $client = new class extends OAuthPasswordGrantClient
+    {
+        public function requestToken(array $payload): array
+        {
+            expect($payload['provider'])->toBe('employees');
+
+            return [
+                'access_token' => 'access-token',
+                'refresh_token' => 'refresh-token',
+                'token_type' => 'Bearer',
+                'expires_in' => 3600,
+            ];
+        }
+    };
+
+    $action = new AuthenticateEmployeeAction($client);
+
+    $result = $action->execute(new LoginData('oauth-employee@example.com', 'password123'));
+
+    expect($result['employee']->id)->toBe($employee->id);
+    expect($result['access_token'])->toBe('access-token');
+    expect($result['refresh_token'])->toBe('refresh-token');
+    expect($result['force_password_change'])->toBeFalse();
+    expect($result['message'])->toBe(__('messages.login.success'));
+});
+
+it('maps oauth request exception into validation error message', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    Employee::factory()->create([
+        'user_id' => $this->owner->id,
+        'email' => 'oauth-employee-fail@example.com',
+        'password' => Hash::make('password123'),
+        'is_active' => true,
+        'force_password_change' => false,
+    ]);
+
+    $client = new class extends OAuthPasswordGrantClient
+    {
+        public function requestToken(array $payload): array
+        {
+            $response = new Response(new Psr7Response(400, [], json_encode([
+                'message' => 'Invalid credentials',
+            ])));
+
+            throw new RequestException($response);
+        }
+    };
+
+    $action = new AuthenticateEmployeeAction($client);
+
+    try {
+        $action->execute(new LoginData('oauth-employee-fail@example.com', 'password123'));
+        $this->fail('Expected ValidationException was not thrown.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors()['username'][0])->toBe('Invalid credentials');
+    }
 });
