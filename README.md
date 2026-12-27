@@ -21,7 +21,7 @@
 
 ## 🏗️ Stack Tecnológico
 
-- **Backend**: Laravel 12 + PHP 8.4
+- **Backend**: Laravel 13 + PHP 8.4
 - **Autenticación**: Laravel Passport (OAuth2)
 - **Base de Datos**: PostgreSQL 15 + PostGIS
 - **Permisos**: Spatie Laravel Permission
