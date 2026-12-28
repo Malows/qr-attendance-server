@@ -127,6 +127,17 @@ it('applies user attendance filters by employee location and date range', functi
     expect($result->first()->id)->toBe($match->id);
 });
 
+it('returns empty for administrator filtering attendances with trashed only', function () {
+    Role::create(['name' => 'administrator', 'guard_name' => 'api']);
+    $admin = User::factory()->create(['organization_unit_id' => null]);
+    $admin->assignRole('administrator');
+    Attendance::factory()->create();
+
+    $result = app(ListUserAttendancesAction::class)->execute($admin, ['trashed' => 'only']);
+
+    expect($result)->toHaveCount(0);
+});
+
 it('lists only attendances of the authenticated employee and sorts by check in desc', function () {
     $user = User::factory()->create();
     $employee = Employee::factory()->create(['user_id' => $user->id]);

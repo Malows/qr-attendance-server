@@ -11,6 +11,7 @@ use App\Models\OrganizationUnit;
 use App\Services\Attendances\CheckInAction;
 use App\Services\Attendances\CheckOutAction;
 use App\Services\Attendances\GetCurrentAttendanceAction;
+use Illuminate\Validation\ValidationException;
 
 test('check in action creates attendance for employee and location', function () {
     $organizationUnit = OrganizationUnit::factory()->create();
@@ -36,6 +37,32 @@ test('check in action creates attendance for employee and location', function ()
     expect($attendance?->organization_unit_id)->toBe($organizationUnit->id);
     expect($attendance?->notes)->toBe('On site');
     expect($attendance?->is_out_of_radius)->toBeFalse();
+});
+
+test('check in action rejects inactive or unassigned location', function () {
+    $organizationUnit = OrganizationUnit::factory()->create();
+    $employee = Employee::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+    $unassignedLocation = Location::factory()->create([
+        'organization_unit_id' => $organizationUnit->id,
+        'is_active' => true,
+    ]);
+    $inactiveLocation = Location::factory()->create([
+        'organization_unit_id' => $organizationUnit->id,
+        'is_active' => false,
+    ]);
+    $employee->locations()->attach($inactiveLocation->id);
+
+    expect(fn () => app(CheckInAction::class)->execute(
+        $employee,
+        $unassignedLocation,
+        new CheckInData(40.7128, -74.0060)
+    ))->toThrow(ValidationException::class);
+
+    expect(fn () => app(CheckInAction::class)->execute(
+        $employee,
+        $inactiveLocation,
+        new CheckInData(40.7128, -74.0060)
+    ))->toThrow(ValidationException::class);
 });
 
 test('check in action throws exception when employee already has open attendance', function () {

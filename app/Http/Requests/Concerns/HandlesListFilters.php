@@ -54,22 +54,4 @@ trait HandlesListFilters
             'trashed' => ['nullable', 'string', Rule::in(['only', 'with'])],
         ];
     }
-
-    protected function requestedOrganizationUnitId(): ?int
-    {
-        if (! $this->filled('organization_unit_id')) {
-            return null;
-        }
-
-        return (int) $this->input('organization_unit_id');
-    }
-
-    protected function requestedTrashed(): ?string
-    {
-        if (! $this->filled('trashed')) {
-            return null;
-        }
-
-        return (string) $this->input('trashed');
-    }
 }

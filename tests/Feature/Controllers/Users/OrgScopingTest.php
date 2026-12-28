@@ -232,6 +232,36 @@ test('manager can crud locations and employees only in own unit', function () {
     ])->assertStatus(403);
 });
 
+test('manager without organization unit is rejected on create location and employee', function () {
+    $manager = User::factory()->create(['organization_unit_id' => null]);
+    $manager->assignRole(Role::findByName('manager', 'api'));
+
+    Passport::actingAs($manager, [], 'api');
+
+    $this->postJson('/api/users/locations', ['name' => 'No Unit'])
+        ->assertStatus(403);
+
+    $this->postJson('/api/users/employees', [
+        'first_name' => 'No',
+        'last_name' => 'Unit',
+        'email' => 'no-unit-manager@example.com',
+        'employee_code' => 'NO-UNIT-MGR',
+    ])->assertStatus(403);
+});
+
+test('manager without organization unit is rejected on create attendance', function () {
+    $manager = User::factory()->create(['organization_unit_id' => null]);
+    $manager->assignRole(Role::findByName('manager', 'api'));
+
+    Passport::actingAs($manager, [], 'api');
+
+    $this->postJson('/api/users/attendances', [
+        'employee_id' => $this->employeeA->id,
+        'location_id' => $this->locationA->id,
+        'check_in' => now()->toDateTimeString(),
+    ])->assertStatus(403);
+});
+
 test('supervisor cannot create edit or delete locations or employees', function () {
     Passport::actingAs($this->supervisorA, [], 'api');
 
