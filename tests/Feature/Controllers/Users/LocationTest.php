@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
@@ -9,10 +10,12 @@ use Spatie\Permission\Models\Role;
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
 
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->create(['organization_unit_id' => null]);
     $this->admin->assignRole(Role::findByName('administrator', 'api'));
 
-    $this->user = User::factory()->create();
+    $this->organizationUnit = OrganizationUnit::factory()->create();
+
+    $this->user = User::factory()->create(['organization_unit_id' => $this->organizationUnit->id]);
     $this->user->assignRole(Role::findByName('supervisor', 'api'));
 });
 
@@ -32,6 +35,7 @@ test('admin can list all locations', function () {
 
 test('admin can create a location', function () {
     $locationData = [
+        'organization_unit_id' => $this->organizationUnit->id,
         'name' => 'Main Office',
         'address' => '123 Main St',
         'city' => 'New York',
@@ -54,6 +58,7 @@ test('admin can create a location', function () {
     $this->assertDatabaseHas('locations', [
         'name' => 'Main Office',
         'user_id' => $this->admin->id,
+        'organization_unit_id' => $this->organizationUnit->id,
     ]);
 });
 
@@ -61,6 +66,7 @@ test('creating location generates QR code', function () {
     Storage::fake('public');
 
     $locationData = [
+        'organization_unit_id' => $this->organizationUnit->id,
         'name' => 'QR Test Office',
         'address' => '123 QR St',
         'city' => 'QR City',
@@ -186,9 +192,13 @@ test('admin can access QR code from another tenant location', function () {
 });
 
 test('supervisor cannot access QR code from another tenant location', function () {
+    $otherUnit = OrganizationUnit::factory()->create();
     $otherOwner = User::factory()->create();
     $otherOwner->assignRole(Role::findByName('administrator', 'api'));
-    $location = Location::factory()->create(['user_id' => $otherOwner->id]);
+    $location = Location::factory()->create([
+        'user_id' => $otherOwner->id,
+        'organization_unit_id' => $otherUnit->id,
+    ]);
 
     Passport::actingAs($this->user, [], 'api');
 

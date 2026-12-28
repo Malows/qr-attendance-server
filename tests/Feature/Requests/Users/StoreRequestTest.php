@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Laravel\Passport\Passport;
 use Spatie\Permission\Models\Permission;
@@ -16,8 +17,9 @@ beforeEach(function () {
     $adminRole->givePermissionTo($permission);
 
     // Create admin user for testing
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->create(['organization_unit_id' => null]);
     $this->admin->assignRole($adminRole);
+    $this->organizationUnit = OrganizationUnit::factory()->create();
 
     // Authenticate user with Passport
     Passport::actingAs($this->admin, [], 'api');
@@ -86,6 +88,7 @@ test('store user request accepts valid data', function () {
         'email' => 'test@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'organization_unit_id' => $this->organizationUnit->id,
     ]);
 
     $response->assertStatus(201)
@@ -103,6 +106,7 @@ test('store user request accepts force_password_change', function () {
         'email' => 'test@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'organization_unit_id' => $this->organizationUnit->id,
         'force_password_change' => true,
     ]);
 
@@ -110,4 +114,49 @@ test('store user request accepts force_password_change', function () {
 
     $user = User::where('email', 'test@example.com')->first();
     expect($user->force_password_change)->toBeTrue();
+});
+
+test('store user request requires organization unit for non-administrator', function () {
+    $response = $this->postJson('/api/users/users', [
+        'name' => 'Test User',
+        'email' => 'test@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+        'role' => 'supervisor',
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['organization_unit_id']);
+});
+
+test('store user request allows administrator without organization unit', function () {
+    $response = $this->postJson('/api/users/users', [
+        'name' => 'Another Admin',
+        'email' => 'admin2@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+        'role' => 'administrator',
+    ]);
+
+    $response->assertStatus(201);
+
+    $user = User::where('email', 'admin2@example.com')->first();
+    expect($user->organization_unit_id)->toBeNull();
+    expect($user->hasRole('administrator', 'api'))->toBeTrue();
+});
+
+test('store user request rejects soft deleted organization unit', function () {
+    $deletedUnit = OrganizationUnit::factory()->create();
+    $deletedUnit->delete();
+
+    $response = $this->postJson('/api/users/users', [
+        'name' => 'Test User',
+        'email' => 'test@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+        'organization_unit_id' => $deletedUnit->id,
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['organization_unit_id']);
 });

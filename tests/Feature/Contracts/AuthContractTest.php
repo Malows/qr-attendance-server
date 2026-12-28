@@ -30,12 +30,14 @@ beforeEach(function () {
         'created_at',
         'updated_at',
         'deleted_at',
+        'organization_unit_id',
         'roles',
     ];
 
     $this->employeeKeys = [
         'id',
         'user_id',
+        'organization_unit_id',
         'first_name',
         'last_name',
         'email',
@@ -125,12 +127,12 @@ test('users refresh response keeps its JSON contract', function () {
     expect($response->json('message'))->toBe(__('messages.responses.token_refreshed'));
 });
 
-test('users me response keeps its JSON contract', function () {
+test('users profile response keeps its JSON contract', function () {
     $user = User::factory()->create();
 
     Passport::actingAs($user, [], 'api');
 
-    $response = $this->getJson('/api/users/auth/me');
+    $response = $this->getJson('/api/users/auth/profile');
 
     $response->assertOk();
     expect(array_keys($response->json()))->toEqualCanonicalizing($this->userKeys);

@@ -3,6 +3,7 @@
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -17,6 +18,7 @@ beforeEach(function () {
 test('employee has fillable attributes', function () {
     $fillable = [
         'user_id',
+        'organization_unit_id',
         'first_name',
         'last_name',
         'email',
@@ -78,6 +80,14 @@ test('employee belongs to user', function () {
 
     expect($employee->user)->toBeInstanceOf(User::class);
     expect($employee->user->id)->toBe($user->id);
+});
+
+test('employee belongs to organization unit', function () {
+    $organizationUnit = OrganizationUnit::factory()->create();
+    $employee = Employee::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+
+    expect($employee->organizationUnit)->toBeInstanceOf(OrganizationUnit::class);
+    expect($employee->organizationUnit->id)->toBe($organizationUnit->id);
 });
 
 test('employee has many attendances', function () {
@@ -158,11 +168,14 @@ test('employee scope visible returns all for administrator', function () {
     expect($visibleEmployees)->toHaveCount(2);
 });
 
-test('employee scope visible returns user employees for manager', function () {
+test('employee scope visible returns unit employees for manager', function () {
     $manager = User::factory()->create();
     $manager->assignRole(Role::findByName('manager', 'api'));
 
-    $ownEmployee = Employee::factory()->create(['user_id' => $manager->id]);
+    $ownEmployee = Employee::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $manager->organization_unit_id,
+    ]);
     $otherEmployee = Employee::factory()->create();
 
     $visibleEmployees = Employee::visible($manager)->get();
@@ -171,16 +184,43 @@ test('employee scope visible returns user employees for manager', function () {
     expect($visibleEmployees->first()->id)->toBe($ownEmployee->id);
 });
 
-test('employee scope visible returns no employees for other roles', function () {
+test('employee scope visible returns unit employees for supervisor', function () {
     $supervisor = User::factory()->create();
     $supervisor->assignRole(Role::findByName('supervisor', 'api'));
 
-    Employee::factory()->create();
+    $ownEmployee = Employee::factory()->create([
+        'organization_unit_id' => $supervisor->organization_unit_id,
+    ]);
     Employee::factory()->create();
 
     $visibleEmployees = Employee::visible($supervisor)->get();
 
-    expect($visibleEmployees)->toHaveCount(0);
+    expect($visibleEmployees)->toHaveCount(1);
+    expect($visibleEmployees->first()->id)->toBe($ownEmployee->id);
+});
+
+test('employee scope visible returns empty for user without organization unit', function () {
+    $supervisor = User::factory()->create(['organization_unit_id' => null]);
+    $supervisor->assignRole(Role::findByName('supervisor', 'api'));
+
+    Employee::factory()->create();
+
+    expect(Employee::visible($supervisor)->get())->toHaveCount(0);
+});
+
+test('employee scope visible filters by organization unit for administrator', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findByName('administrator', 'api'));
+
+    $unitA = OrganizationUnit::factory()->create();
+    $unitB = OrganizationUnit::factory()->create();
+    Employee::factory()->create(['organization_unit_id' => $unitA->id]);
+    $employeeB = Employee::factory()->create(['organization_unit_id' => $unitB->id]);
+
+    $visibleEmployees = Employee::visible($admin, $unitB->id)->get();
+
+    expect($visibleEmployees)->toHaveCount(1);
+    expect($visibleEmployees->first()->id)->toBe($employeeB->id);
 });
 
 test('employee can have null password', function () {
@@ -330,6 +370,7 @@ test('employee activity log options are configured', function () {
 
     expect($options->logAttributes)->toBe([
         'user_id',
+        'organization_unit_id',
         'first_name',
         'last_name',
         'email',

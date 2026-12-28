@@ -7,6 +7,7 @@ use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Services\Attendances\CheckInAction;
 use App\Services\Attendances\CheckOutAction;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -15,12 +16,15 @@ use Tests\TestCase;
 uses(TestCase::class, DatabaseMigrations::class);
 
 it('creates attendance and marks out-of-radius correctly on check-in', function () {
-    $employee = Employee::factory()->create();
+    $organizationUnit = OrganizationUnit::factory()->create();
+    $employee = Employee::factory()->create(['organization_unit_id' => $organizationUnit->id]);
     $location = Location::factory()->create([
+        'organization_unit_id' => $organizationUnit->id,
         'latitude' => 40.7128,
         'longitude' => -74.0060,
         'radius' => 100,
     ]);
+    $employee->locations()->attach($location->id);
 
     $attendance = app(CheckInAction::class)->execute(
         $employee,
@@ -31,12 +35,15 @@ it('creates attendance and marks out-of-radius correctly on check-in', function 
     expect($attendance)->toBeInstanceOf(Attendance::class);
     expect($attendance->employee_id)->toBe($employee->id);
     expect($attendance->location_id)->toBe($location->id);
+    expect($attendance->organization_unit_id)->toBe($organizationUnit->id);
     expect($attendance->is_out_of_radius)->toBeFalse();
 });
 
 it('throws AlreadyCheckedInException with open attendance details', function () {
-    $employee = Employee::factory()->create();
-    $location = Location::factory()->create();
+    $organizationUnit = OrganizationUnit::factory()->create();
+    $employee = Employee::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+    $location = Location::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+    $employee->locations()->attach($location->id);
 
     $openAttendance = Attendance::factory()->create([
         'employee_id' => $employee->id,

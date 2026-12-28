@@ -3,6 +3,7 @@
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Services\Employees\CreateEmployeeAction;
 use App\Services\Employees\DeleteEmployeeAction;
@@ -20,6 +21,7 @@ beforeEach(function () {
 
 it('creates updates and deletes employees', function () {
     $user = User::factory()->create();
+    $organizationUnit = $user->organizationUnit;
 
     $employee = (new CreateEmployeeAction)->execute($user, [
         'first_name' => 'John',
@@ -29,6 +31,7 @@ it('creates updates and deletes employees', function () {
     ]);
 
     expect($employee->user_id)->toBe($user->id);
+    expect($employee->organization_unit_id)->toBe($organizationUnit->id);
 
     $updated = (new UpdateEmployeeAction)->execute($employee, [
         'first_name' => 'Jane',
@@ -54,23 +57,28 @@ it('resets employee password and forces change', function () {
 });
 
 it('lists employees with visibility and filters', function () {
-    $admin = User::factory()->create();
+    $unitA = OrganizationUnit::factory()->create();
+    $unitB = OrganizationUnit::factory()->create();
+
+    $admin = User::factory()->create(['organization_unit_id' => null]);
     $admin->assignRole($this->adminRole);
 
-    $manager = User::factory()->create();
+    $manager = User::factory()->create(['organization_unit_id' => $unitA->id]);
     $manager->assignRole($this->managerRole);
 
-    $otherManager = User::factory()->create();
+    $otherManager = User::factory()->create(['organization_unit_id' => $unitB->id]);
     $otherManager->assignRole($this->managerRole);
 
     $visible = Employee::factory()->create([
         'user_id' => $manager->id,
+        'organization_unit_id' => $unitA->id,
         'employee_code' => 'EMP-ABC',
         'is_active' => true,
     ]);
 
     Employee::factory()->create([
         'user_id' => $otherManager->id,
+        'organization_unit_id' => $unitB->id,
         'employee_code' => 'EMP-OTHER',
         'is_active' => false,
     ]);

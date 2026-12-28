@@ -21,22 +21,29 @@
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Laravel\Passport\Passport;
 
 beforeEach(function () {
-    $this->user = User::factory()->create();
+    $this->organizationUnit = OrganizationUnit::factory()->create();
+    $this->user = User::factory()->create([
+        'organization_unit_id' => $this->organizationUnit->id,
+    ]);
     $this->employee = Employee::factory()->create([
         'user_id' => $this->user->id,
+        'organization_unit_id' => $this->organizationUnit->id,
         'password' => bcrypt('password123'),
     ]);
     $this->location = Location::factory()->create([
         'user_id' => $this->user->id,
+        'organization_unit_id' => $this->organizationUnit->id,
         'latitude' => 40.7128,
         'longitude' => -74.0060,
         'radius' => 50,
         'is_active' => true,
     ]);
+    $this->employee->locations()->attach($this->location->id);
 });
 
 test('employee can view their own attendances', function () {
@@ -184,14 +191,20 @@ test('employee gets null when no current attendance', function () {
 });
 
 test('employee can list available locations', function () {
-    Location::factory()->count(3)->create([
+    $activeLocations = Location::factory()->count(3)->create([
         'user_id' => $this->user->id,
+        'organization_unit_id' => $this->organizationUnit->id,
         'is_active' => true,
     ]);
-    Location::factory()->create([
+    $inactiveLocation = Location::factory()->create([
         'user_id' => $this->user->id,
+        'organization_unit_id' => $this->organizationUnit->id,
         'is_active' => false,
     ]);
+
+    $this->employee->locations()->attach(
+        $activeLocations->pluck('id')->push($inactiveLocation->id)->all()
+    );
 
     Passport::actingAs($this->employee, [], 'employee');
 

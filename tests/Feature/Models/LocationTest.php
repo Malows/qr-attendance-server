@@ -3,6 +3,7 @@
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -15,6 +16,7 @@ beforeEach(function () {
 test('location has fillable attributes', function () {
     $fillable = [
         'user_id',
+        'organization_unit_id',
         'name',
         'address',
         'city',
@@ -66,6 +68,14 @@ test('location belongs to user', function () {
 
     expect($location->user)->toBeInstanceOf(User::class);
     expect($location->user->id)->toBe($user->id);
+});
+
+test('location belongs to organization unit', function () {
+    $organizationUnit = OrganizationUnit::factory()->create();
+    $location = Location::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+
+    expect($location->organizationUnit)->toBeInstanceOf(OrganizationUnit::class);
+    expect($location->organizationUnit->id)->toBe($organizationUnit->id);
 });
 
 test('location has many attendances', function () {
@@ -126,11 +136,14 @@ test('location scope visible returns all for administrator', function () {
     expect($visibleLocations)->toHaveCount(2);
 });
 
-test('location scope visible returns user locations for manager', function () {
+test('location scope visible returns unit locations for manager', function () {
     $manager = User::factory()->create();
     $manager->assignRole(Role::findByName('manager', 'api'));
 
-    $ownLocation = Location::factory()->create(['user_id' => $manager->id]);
+    $ownLocation = Location::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $manager->organization_unit_id,
+    ]);
     $otherLocation = Location::factory()->create();
 
     $visibleLocations = Location::visible($manager)->get();
@@ -139,16 +152,43 @@ test('location scope visible returns user locations for manager', function () {
     expect($visibleLocations->first()->id)->toBe($ownLocation->id);
 });
 
-test('location scope visible returns no locations for other roles', function () {
+test('location scope visible returns unit locations for supervisor', function () {
     $supervisor = User::factory()->create();
     $supervisor->assignRole(Role::findByName('supervisor', 'api'));
 
-    Location::factory()->create();
+    $ownLocation = Location::factory()->create([
+        'organization_unit_id' => $supervisor->organization_unit_id,
+    ]);
     Location::factory()->create();
 
     $visibleLocations = Location::visible($supervisor)->get();
 
-    expect($visibleLocations)->toHaveCount(0);
+    expect($visibleLocations)->toHaveCount(1);
+    expect($visibleLocations->first()->id)->toBe($ownLocation->id);
+});
+
+test('location scope visible returns empty for user without organization unit', function () {
+    $supervisor = User::factory()->create(['organization_unit_id' => null]);
+    $supervisor->assignRole(Role::findByName('supervisor', 'api'));
+
+    Location::factory()->create();
+
+    expect(Location::visible($supervisor)->get())->toHaveCount(0);
+});
+
+test('location scope visible filters by organization unit for administrator', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findByName('administrator', 'api'));
+
+    $unitA = OrganizationUnit::factory()->create();
+    $unitB = OrganizationUnit::factory()->create();
+    Location::factory()->create(['organization_unit_id' => $unitA->id]);
+    $locationB = Location::factory()->create(['organization_unit_id' => $unitB->id]);
+
+    $visibleLocations = Location::visible($admin, $unitB->id)->get();
+
+    expect($visibleLocations)->toHaveCount(1);
+    expect($visibleLocations->first()->id)->toBe($locationB->id);
 });
 
 test('location can have coordinates within valid range', function () {
@@ -187,9 +227,11 @@ test('location uses soft deletes trait', function () {
 
 test('location can be created with all fillable attributes', function () {
     $user = User::factory()->create();
+    $organizationUnit = OrganizationUnit::factory()->create();
 
     $locationData = [
         'user_id' => $user->id,
+        'organization_unit_id' => $organizationUnit->id,
         'name' => 'Test Location',
         'address' => '123 Main St',
         'city' => 'Test City',
@@ -202,6 +244,7 @@ test('location can be created with all fillable attributes', function () {
     $location = Location::create($locationData);
 
     expect($location->user_id)->toBe($user->id);
+    expect($location->organization_unit_id)->toBe($organizationUnit->id);
     expect($location->name)->toBe('Test Location');
     expect($location->address)->toBe('123 Main St');
     expect($location->city)->toBe('Test City');

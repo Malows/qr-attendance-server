@@ -3,6 +3,7 @@
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Laravel\Passport\Passport;
 use Spatie\Permission\Models\Role;
@@ -10,11 +11,19 @@ use Spatie\Permission\Models\Role;
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
 
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->create(['organization_unit_id' => null]);
     $this->admin->assignRole(Role::findByName('administrator', 'api'));
 
-    $this->location = Location::factory()->create(['user_id' => $this->admin->id]);
-    $this->employee = Employee::factory()->create(['user_id' => $this->admin->id]);
+    $this->organizationUnit = OrganizationUnit::factory()->create();
+
+    $this->location = Location::factory()->create([
+        'user_id' => $this->admin->id,
+        'organization_unit_id' => $this->organizationUnit->id,
+    ]);
+    $this->employee = Employee::factory()->create([
+        'user_id' => $this->admin->id,
+        'organization_unit_id' => $this->organizationUnit->id,
+    ]);
 });
 
 test('admin can list all attendances', function () {
@@ -199,13 +208,35 @@ test('admin can filter attendances by date range', function () {
         ->assertJsonCount(1);
 });
 
-test('user cannot create attendance with employee from another user', function () {
-    $otherUser = User::factory()->create();
-    $otherUser->assignRole(Role::findByName('administrator', 'api'));
-
-    $otherEmployee = Employee::factory()->create(['user_id' => $otherUser->id]);
+test('admin cannot create attendance with employee and location from different units', function () {
+    $otherUnit = OrganizationUnit::factory()->create();
+    $otherEmployee = Employee::factory()->create([
+        'user_id' => $this->admin->id,
+        'organization_unit_id' => $otherUnit->id,
+    ]);
 
     Passport::actingAs($this->admin, [], 'api');
+
+    $response = $this->postJson('/api/users/attendances', [
+        'employee_id' => $otherEmployee->id,
+        'location_id' => $this->location->id,
+        'check_in' => now()->toDateTimeString(),
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['location_id']);
+});
+
+test('manager cannot create attendance with employee from another unit', function () {
+    $unitB = OrganizationUnit::factory()->create();
+    $manager = User::factory()->create(['organization_unit_id' => $this->organizationUnit->id]);
+    $manager->assignRole(Role::findByName('manager', 'api'));
+    $otherEmployee = Employee::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $unitB->id,
+    ]);
+
+    Passport::actingAs($manager, [], 'api');
 
     $response = $this->postJson('/api/users/attendances', [
         'employee_id' => $otherEmployee->id,
@@ -216,13 +247,16 @@ test('user cannot create attendance with employee from another user', function (
     $response->assertStatus(403);
 });
 
-test('user cannot create attendance with location from another user', function () {
-    $otherUser = User::factory()->create();
-    $otherUser->assignRole(Role::findByName('administrator', 'api'));
+test('manager cannot create attendance with location from another unit', function () {
+    $unitB = OrganizationUnit::factory()->create();
+    $manager = User::factory()->create(['organization_unit_id' => $this->organizationUnit->id]);
+    $manager->assignRole(Role::findByName('manager', 'api'));
+    $otherLocation = Location::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $unitB->id,
+    ]);
 
-    $otherLocation = Location::factory()->create(['user_id' => $otherUser->id]);
-
-    Passport::actingAs($this->admin, [], 'api');
+    Passport::actingAs($manager, [], 'api');
 
     $response = $this->postJson('/api/users/attendances', [
         'employee_id' => $this->employee->id,

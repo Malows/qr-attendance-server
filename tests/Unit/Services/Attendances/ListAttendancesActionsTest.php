@@ -3,37 +3,61 @@
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Services\Attendances\ListEmployeeAttendancesAction;
 use App\Services\Attendances\ListUserAttendancesAction;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 uses(TestCase::class, DatabaseMigrations::class);
 
+beforeEach(function () {
+    Role::create(['name' => 'manager', 'guard_name' => 'api']);
+});
+
 it('lists only attendances that belong to the given user tenant', function () {
-    $owner = User::factory()->create();
-    $otherOwner = User::factory()->create();
+    $unit = OrganizationUnit::factory()->create();
+    $otherUnit = OrganizationUnit::factory()->create();
+    $manager = User::factory()->create(['organization_unit_id' => $unit->id]);
+    $manager->assignRole('manager');
+    $otherManager = User::factory()->create(['organization_unit_id' => $otherUnit->id]);
+    $otherManager->assignRole('manager');
 
-    $ownerEmployee = Employee::factory()->create(['user_id' => $owner->id]);
-    $otherEmployee = Employee::factory()->create(['user_id' => $otherOwner->id]);
+    $ownerEmployee = Employee::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $unit->id,
+    ]);
+    $otherEmployee = Employee::factory()->create([
+        'user_id' => $otherManager->id,
+        'organization_unit_id' => $otherUnit->id,
+    ]);
 
-    $ownerLocation = Location::factory()->create(['user_id' => $owner->id]);
-    $otherLocation = Location::factory()->create(['user_id' => $otherOwner->id]);
+    $ownerLocation = Location::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $unit->id,
+    ]);
+    $otherLocation = Location::factory()->create([
+        'user_id' => $otherManager->id,
+        'organization_unit_id' => $otherUnit->id,
+    ]);
 
     $visibleAttendance = Attendance::factory()->create([
         'employee_id' => $ownerEmployee->id,
         'location_id' => $ownerLocation->id,
+        'organization_unit_id' => $unit->id,
         'check_in' => now()->subDay(),
     ]);
 
     Attendance::factory()->create([
         'employee_id' => $otherEmployee->id,
         'location_id' => $otherLocation->id,
+        'organization_unit_id' => $otherUnit->id,
         'check_in' => now()->subDay(),
     ]);
 
-    $result = app(ListUserAttendancesAction::class)->execute($owner);
+    $result = app(ListUserAttendancesAction::class)->execute($manager);
 
     expect($result)->toHaveCount(1);
     expect($result->first()->id)->toBe($visibleAttendance->id);
@@ -42,38 +66,57 @@ it('lists only attendances that belong to the given user tenant', function () {
 });
 
 it('applies user attendance filters by employee location and date range', function () {
-    $owner = User::factory()->create();
-    $employeeA = Employee::factory()->create(['user_id' => $owner->id]);
-    $employeeB = Employee::factory()->create(['user_id' => $owner->id]);
+    $unit = OrganizationUnit::factory()->create();
+    $manager = User::factory()->create(['organization_unit_id' => $unit->id]);
+    $manager->assignRole('manager');
 
-    $locationA = Location::factory()->create(['user_id' => $owner->id]);
-    $locationB = Location::factory()->create(['user_id' => $owner->id]);
+    $employeeA = Employee::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $unit->id,
+    ]);
+    $employeeB = Employee::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $unit->id,
+    ]);
+
+    $locationA = Location::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $unit->id,
+    ]);
+    $locationB = Location::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $unit->id,
+    ]);
 
     $match = Attendance::factory()->create([
         'employee_id' => $employeeA->id,
         'location_id' => $locationA->id,
+        'organization_unit_id' => $unit->id,
         'check_in' => now()->subDays(4),
     ]);
 
     Attendance::factory()->create([
         'employee_id' => $employeeB->id,
         'location_id' => $locationA->id,
+        'organization_unit_id' => $unit->id,
         'check_in' => now()->subDays(4),
     ]);
 
     Attendance::factory()->create([
         'employee_id' => $employeeA->id,
         'location_id' => $locationB->id,
+        'organization_unit_id' => $unit->id,
         'check_in' => now()->subDays(4),
     ]);
 
     Attendance::factory()->create([
         'employee_id' => $employeeA->id,
         'location_id' => $locationA->id,
+        'organization_unit_id' => $unit->id,
         'check_in' => now()->subDays(15),
     ]);
 
-    $result = app(ListUserAttendancesAction::class)->execute($owner, [
+    $result = app(ListUserAttendancesAction::class)->execute($manager, [
         'employee_id' => $employeeA->id,
         'location_id' => $locationA->id,
         'start_date' => now()->subDays(7)->toDateString(),

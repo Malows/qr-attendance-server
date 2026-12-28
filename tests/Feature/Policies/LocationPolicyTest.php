@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Policies\LocationPolicy;
 use Spatie\Permission\Models\Role;
@@ -10,113 +11,79 @@ beforeEach(function () {
 
     $this->policy = new LocationPolicy;
 
-    // Create test users with different roles
-    $this->adminUser = User::factory()->create();
-    $adminRole = Role::findByName('administrator', 'api');
-    $this->adminUser->assignRole($adminRole);
+    $this->unitA = OrganizationUnit::factory()->create();
+    $this->unitB = OrganizationUnit::factory()->create();
 
-    $this->supervisorUser = User::factory()->create();
-    $supervisorRole = Role::findByName('supervisor', 'api');
-    $this->supervisorUser->assignRole($supervisorRole);
+    $this->adminUser = User::factory()->create(['organization_unit_id' => null]);
+    $this->adminUser->assignRole(Role::findByName('administrator', 'api'));
 
-    $this->regularUser = User::factory()->create();
-    $regularRole = Role::findByName('supervisor', 'api');
-    $this->regularUser->assignRole($regularRole);
+    $this->managerA = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $this->managerA->assignRole(Role::findByName('manager', 'api'));
 
-    // Create locations
-    $this->ownLocation = Location::factory()->create(['user_id' => $this->regularUser->id]);
-    $this->otherLocation = Location::factory()->create(['user_id' => $this->supervisorUser->id]);
+    $this->supervisorA = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $this->supervisorA->assignRole(Role::findByName('supervisor', 'api'));
+
+    $this->userWithoutRole = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
+
+    $this->locationA = Location::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $this->locationB = Location::factory()->create(['organization_unit_id' => $this->unitB->id]);
 });
 
-test('viewAny allows users with view-locations permission', function () {
+test('viewAny follows permissions and role matrix', function () {
     expect($this->policy->viewAny($this->adminUser))->toBeTrue();
-    expect($this->policy->viewAny($this->supervisorUser))->toBeTrue();
+    expect($this->policy->viewAny($this->managerA))->toBeTrue();
+    expect($this->policy->viewAny($this->supervisorA))->toBeTrue();
+    expect($this->policy->viewAny($this->userWithoutRole))->toBeFalse();
 });
 
-test('viewAny denies users without view-locations permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->viewAny($userWithoutPermission))->toBeFalse();
+test('view allows same unit and admin but denies cross-unit', function () {
+    expect($this->policy->view($this->adminUser, $this->locationB))->toBeTrue();
+    expect($this->policy->view($this->managerA, $this->locationA))->toBeTrue();
+    expect($this->policy->view($this->supervisorA, $this->locationA))->toBeTrue();
+    expect($this->policy->view($this->managerA, $this->locationB))->toBeFalse();
+    expect($this->policy->view($this->supervisorA, $this->locationB))->toBeFalse();
+    expect($this->policy->view($this->userWithoutRole, $this->locationA))->toBeFalse();
 });
 
-test('view allows user to see their own location', function () {
-    expect($this->policy->view($this->regularUser, $this->ownLocation))->toBeTrue();
+test('view denies user without organization unit', function () {
+    $managerWithoutUnit = User::factory()->create(['organization_unit_id' => null]);
+    $managerWithoutUnit->assignRole(Role::findByName('manager', 'api'));
+
+    expect($this->policy->view($managerWithoutUnit, $this->locationA))->toBeFalse();
 });
 
-test('view denies user from seeing other users locations', function () {
-    expect($this->policy->view($this->regularUser, $this->otherLocation))->toBeFalse();
-});
-
-test('view denies user without view-locations permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->view($userWithoutPermission, $this->ownLocation))->toBeFalse();
-});
-
-test('create allows users with create-locations permission', function () {
+test('create allows admin and manager but denies supervisor', function () {
     expect($this->policy->create($this->adminUser))->toBeTrue();
-    expect($this->policy->create($this->supervisorUser))->toBeFalse(); // supervisor doesn't have create-locations
+    expect($this->policy->create($this->managerA))->toBeTrue();
+    expect($this->policy->create($this->supervisorA))->toBeFalse();
+    expect($this->policy->create($this->userWithoutRole))->toBeFalse();
 });
 
-test('create denies users without create-locations permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->create($userWithoutPermission))->toBeFalse();
+test('update and delete are scoped to manager own unit', function () {
+    expect($this->policy->update($this->managerA, $this->locationA))->toBeTrue();
+    expect($this->policy->delete($this->managerA, $this->locationA))->toBeTrue();
+
+    expect($this->policy->update($this->managerA, $this->locationB))->toBeFalse();
+    expect($this->policy->delete($this->managerA, $this->locationB))->toBeFalse();
+
+    expect($this->policy->update($this->supervisorA, $this->locationA))->toBeFalse();
+    expect($this->policy->delete($this->supervisorA, $this->locationA))->toBeFalse();
 });
 
-test('update denies supervisor even for their own location', function () {
-    expect($this->policy->update($this->regularUser, $this->ownLocation))->toBeFalse(); // supervisor doesn't have edit-locations
-});
+test('restore and forceDelete are administrator only', function () {
+    expect($this->policy->restore($this->adminUser, $this->locationA))->toBeTrue();
+    expect($this->policy->forceDelete($this->adminUser, $this->locationB))->toBeTrue();
 
-test('update denies user from editing other users locations', function () {
-    expect($this->policy->update($this->regularUser, $this->otherLocation))->toBeFalse();
-});
-
-test('update denies user without edit-locations permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->update($userWithoutPermission, $this->ownLocation))->toBeFalse();
-});
-
-test('delete denies supervisor even for their own location', function () {
-    expect($this->policy->delete($this->regularUser, $this->ownLocation))->toBeFalse(); // supervisor doesn't have delete-locations
-});
-
-test('delete denies user from deleting other users locations', function () {
-    expect($this->policy->delete($this->regularUser, $this->otherLocation))->toBeFalse();
-});
-
-test('delete denies user without delete-locations permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->delete($userWithoutPermission, $this->ownLocation))->toBeFalse();
-});
-
-test('restore denies supervisor even for their own location', function () {
-    expect($this->policy->restore($this->regularUser, $this->ownLocation))->toBeFalse(); // supervisor doesn't have delete-locations
-});
-
-test('restore denies user from restoring other users locations', function () {
-    expect($this->policy->restore($this->regularUser, $this->otherLocation))->toBeFalse();
-});
-
-test('restore denies user without delete-locations permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->restore($userWithoutPermission, $this->ownLocation))->toBeFalse();
-});
-
-test('forceDelete denies supervisor even for their own location', function () {
-    expect($this->policy->forceDelete($this->regularUser, $this->ownLocation))->toBeFalse(); // supervisor doesn't have delete-locations
-});
-
-test('forceDelete denies user from force deleting other users locations', function () {
-    expect($this->policy->forceDelete($this->regularUser, $this->otherLocation))->toBeFalse();
-});
-
-test('forceDelete denies user without delete-locations permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->forceDelete($userWithoutPermission, $this->ownLocation))->toBeFalse();
+    expect($this->policy->restore($this->managerA, $this->locationA))->toBeFalse();
+    expect($this->policy->forceDelete($this->managerA, $this->locationA))->toBeFalse();
+    expect($this->policy->restore($this->supervisorA, $this->locationA))->toBeFalse();
+    expect($this->policy->forceDelete($this->supervisorA, $this->locationA))->toBeFalse();
 });
 
 test('admin can access any location', function () {
-    expect($this->policy->view($this->adminUser, $this->otherLocation))->toBeTrue();
-    expect($this->policy->update($this->adminUser, $this->otherLocation))->toBeTrue();
-    expect($this->policy->delete($this->adminUser, $this->otherLocation))->toBeTrue();
-    expect($this->policy->restore($this->adminUser, $this->otherLocation))->toBeTrue();
-    expect($this->policy->forceDelete($this->adminUser, $this->otherLocation))->toBeTrue();
+    expect($this->policy->view($this->adminUser, $this->locationB))->toBeTrue();
+    expect($this->policy->update($this->adminUser, $this->locationB))->toBeTrue();
+    expect($this->policy->delete($this->adminUser, $this->locationB))->toBeTrue();
+    expect($this->policy->restore($this->adminUser, $this->locationB))->toBeTrue();
+    expect($this->policy->forceDelete($this->adminUser, $this->locationB))->toBeTrue();
 });

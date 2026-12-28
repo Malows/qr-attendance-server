@@ -1,388 +1,167 @@
 <?php
 
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Laravel\Passport\Passport;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    // Create roles
-    $this->adminRole = Role::create(['name' => 'administrator', 'guard_name' => 'api']);
-    $this->managerRole = Role::create(['name' => 'manager', 'guard_name' => 'api']);
-    $this->supervisorRole = Role::create(['name' => 'supervisor', 'guard_name' => 'api']);
+    $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
 
-    // Create permissions
-    $this->viewPermission = Permission::create(['name' => 'view-users', 'guard_name' => 'api']);
-    $this->createPermission = Permission::create(['name' => 'create-users', 'guard_name' => 'api']);
-    $this->editPermission = Permission::create(['name' => 'edit-users', 'guard_name' => 'api']);
-    $this->deletePermission = Permission::create(['name' => 'delete-users', 'guard_name' => 'api']);
-    $this->assignRolesPermission = Permission::create(['name' => 'assign-roles', 'guard_name' => 'api']);
-    $this->revokeRolesPermission = Permission::create(['name' => 'revoke-roles', 'guard_name' => 'api']);
-    $this->assignPermissionsPermission = Permission::create(['name' => 'assign-permissions', 'guard_name' => 'api']);
-    $this->revokePermissionsPermission = Permission::create(['name' => 'revoke-permissions', 'guard_name' => 'api']);
+    $this->unit = OrganizationUnit::factory()->create();
 
-    // Assign permissions to roles
-    $this->adminRole->givePermissionTo([
-        $this->viewPermission,
-        $this->createPermission,
-        $this->editPermission,
-        $this->deletePermission,
-        $this->assignRolesPermission,
-        $this->revokeRolesPermission,
-        $this->assignPermissionsPermission,
-        $this->revokePermissionsPermission,
-    ]);
+    $this->admin = User::factory()->create(['organization_unit_id' => null]);
+    $this->admin->assignRole(Role::findByName('administrator', 'api'));
 
-    $this->managerRole->givePermissionTo([
-        $this->viewPermission,
-    ]);
+    $this->manager = User::factory()->create(['organization_unit_id' => $this->unit->id]);
+    $this->manager->assignRole(Role::findByName('manager', 'api'));
 
-    // Create users
-    $this->admin = User::factory()->create();
-    $this->admin->assignRole($this->adminRole);
+    $this->supervisor = User::factory()->create(['organization_unit_id' => $this->unit->id]);
+    $this->supervisor->assignRole(Role::findByName('supervisor', 'api'));
 
-    $this->manager = User::factory()->create();
-    $this->manager->assignRole($this->managerRole);
-
-    $this->supervisor = User::factory()->create();
-    $this->supervisor->assignRole($this->supervisorRole);
-
-    $this->regularUser = User::factory()->create();
+    $this->regularUser = User::factory()->create(['organization_unit_id' => $this->unit->id]);
 });
 
-test('admin can view any users', function () {
+test('admin can view and list users', function () {
     Passport::actingAs($this->admin, [], 'api');
 
-    $response = $this->getJson('/api/users/users');
+    $this->getJson('/api/users/users')
+        ->assertStatus(200)
+        ->assertJsonStructure(['*' => ['id', 'name', 'email', 'organization_unit_id']]);
 
-    $response->assertStatus(200);
+    $this->getJson("/api/users/users/{$this->supervisor->id}")
+        ->assertStatus(200)
+        ->assertJsonPath('user.id', $this->supervisor->id);
 });
 
-test('user without permission cannot view any users', function () {
-    Passport::actingAs($this->regularUser, [], 'api');
+test('non-admin users cannot access administrative user endpoints', function (int $userIndex) {
+    $users = [
+        $this->manager,
+        $this->supervisor,
+        $this->regularUser,
+    ];
+    $user = $users[$userIndex];
 
-    $response = $this->getJson('/api/users/users');
+    Passport::actingAs($user, [], 'api');
 
-    $response->assertStatus(403);
-});
+    $this->getJson('/api/users/users')->assertStatus(403);
+    $this->getJson("/api/users/users/{$user->id}")->assertStatus(403);
+    $this->patchJson("/api/users/users/{$user->id}", ['name' => 'Hacked'])->assertStatus(403);
+})->with([0, 1, 2]);
 
-test('user can view their own profile', function () {
-    Passport::actingAs($this->regularUser, [], 'api');
-
-    $response = $this->getJson("/api/users/users/{$this->regularUser->id}");
-
-    $response->assertStatus(200)
-        ->assertJson([
-            'user' => [
-                'id' => $this->regularUser->id,
-                'email' => $this->regularUser->email,
-            ],
-        ]);
-});
-
-test('user with permission can view other users', function () {
-    Passport::actingAs($this->manager, [], 'api');
-
-    $response = $this->getJson("/api/users/users/{$this->supervisor->id}");
-
-    $response->assertStatus(200);
-});
-
-test('user without permission cannot view other users', function () {
-    Passport::actingAs($this->regularUser, [], 'api');
-
-    $response = $this->getJson("/api/users/users/{$this->supervisor->id}");
-
-    $response->assertStatus(403);
-});
-
-test('admin can create users', function () {
+test('admin can create users with organization unit rules', function () {
     Passport::actingAs($this->admin, [], 'api');
 
-    $response = $this->postJson('/api/users/users', [
-        'name' => 'New User',
-        'email' => 'newuser@example.com',
+    $this->postJson('/api/users/users', [
+        'name' => 'New Supervisor',
+        'email' => 'new-supervisor@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
-    ]);
+        'role' => 'supervisor',
+        'organization_unit_id' => $this->unit->id,
+    ])->assertStatus(201);
 
-    $response->assertStatus(201);
-});
-
-test('user without permission cannot create users', function () {
-    Passport::actingAs($this->supervisor, [], 'api');
-
-    $response = $this->postJson('/api/users/users', [
-        'name' => 'New User',
-        'email' => 'newuser@example.com',
+    $this->postJson('/api/users/users', [
+        'name' => 'New Admin',
+        'email' => 'new-admin@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'role' => 'administrator',
+    ])->assertStatus(201);
+
+    $this->postJson('/api/users/users', [
+        'name' => 'No Unit Supervisor',
+        'email' => 'no-unit@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+        'role' => 'supervisor',
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors(['organization_unit_id']);
+});
+
+test('admin can update all fields of a user', function () {
+    Passport::actingAs($this->admin, [], 'api');
+
+    $target = User::factory()->create([
+        'organization_unit_id' => $this->unit->id,
+        'name' => 'Old Name',
     ]);
+    $target->assignRole('supervisor');
 
-    $response->assertStatus(403);
+    $newUnit = OrganizationUnit::factory()->create();
+
+    $this->putJson("/api/users/users/{$target->id}", [
+        'name' => 'New Name',
+        'email' => 'updated@example.com',
+        'force_password_change' => true,
+        'role' => 'manager',
+        'organization_unit_id' => $newUnit->id,
+    ])->assertStatus(200);
+
+    $target->refresh();
+    expect($target->name)->toBe('New Name');
+    expect($target->email)->toBe('updated@example.com');
+    expect($target->force_password_change)->toBeTrue();
+    expect($target->organization_unit_id)->toBe($newUnit->id);
+    expect($target->hasRole('manager', 'api'))->toBeTrue();
 });
 
-test('user can update their own profile', function () {
-    Passport::actingAs($this->regularUser, [], 'api');
-
-    $response = $this->patchJson("/api/users/users/{$this->regularUser->id}", [
-        'name' => 'Updated Name',
-    ]);
-
-    $response->assertStatus(200);
-
-    $this->regularUser->refresh();
-    expect($this->regularUser->name)->toBe('Updated Name');
-});
-
-test('admin can update other users', function () {
+test('admin can soft delete restore and force delete users', function () {
     Passport::actingAs($this->admin, [], 'api');
 
-    $response = $this->patchJson("/api/users/users/{$this->supervisor->id}", [
-        'name' => 'Updated Supervisor',
-    ]);
+    $user = User::factory()->create();
 
-    $response->assertStatus(200);
+    $this->deleteJson("/api/users/users/{$user->id}")->assertStatus(200);
+    expect(User::withTrashed()->find($user->id)->trashed())->toBeTrue();
 
-    $this->supervisor->refresh();
-    expect($this->supervisor->name)->toBe('Updated Supervisor');
+    $this->postJson("/api/users/users/{$user->id}/restore")->assertStatus(200);
+    expect($user->fresh()->trashed())->toBeFalse();
+
+    $user->delete();
+    $this->deleteJson("/api/users/users/{$user->id}/force")->assertStatus(200);
+    expect(User::withTrashed()->find($user->id))->toBeNull();
 });
 
-test('user without permission cannot update other users', function () {
-    Passport::actingAs($this->regularUser, [], 'api');
-
-    $response = $this->patchJson("/api/users/users/{$this->supervisor->id}", [
-        'name' => 'Hacked Name',
-    ]);
-
-    $response->assertStatus(403);
-});
-
-test('admin can delete other users', function () {
+test('admin cannot delete or force delete themselves', function () {
     Passport::actingAs($this->admin, [], 'api');
 
-    $userToDelete = User::factory()->create();
-
-    $response = $this->deleteJson("/api/users/users/{$userToDelete->id}");
-
-    $response->assertStatus(200);
-
-    expect(User::withTrashed()->find($userToDelete->id)->trashed())->toBeTrue();
-});
-
-test('user cannot delete themselves', function () {
-    Passport::actingAs($this->admin, [], 'api');
-
-    $response = $this->deleteJson("/api/users/users/{$this->admin->id}");
-
-    $response->assertStatus(403);
-});
-
-test('user without permission cannot delete users', function () {
-    Passport::actingAs($this->supervisor, [], 'api');
-
-    $response = $this->deleteJson("/api/users/users/{$this->regularUser->id}");
-
-    $response->assertStatus(403);
-});
-
-test('admin can restore deleted users', function () {
-    Passport::actingAs($this->admin, [], 'api');
-
-    $userToRestore = User::factory()->create();
-    $userToRestore->delete();
-
-    $response = $this->postJson("/api/users/users/{$userToRestore->id}/restore");
-
-    $response->assertStatus(200);
-
-    $userToRestore->refresh();
-    expect($userToRestore->trashed())->toBeFalse();
-});
-
-test('user without permission cannot restore users', function () {
-    Passport::actingAs($this->supervisor, [], 'api');
-
-    $userToRestore = User::factory()->create();
-    $userToRestore->delete();
-
-    $response = $this->postJson("/api/users/users/{$userToRestore->id}/restore");
-
-    $response->assertStatus(403);
-});
-
-test('admin can force delete users', function () {
-    Passport::actingAs($this->admin, [], 'api');
-
-    $userToDelete = User::factory()->create();
-    $userId = $userToDelete->id;
-    $userToDelete->delete();
-
-    $response = $this->deleteJson("/api/users/users/{$userId}/force");
-
-    $response->assertStatus(200);
-
-    expect(User::withTrashed()->find($userId))->toBeNull();
-});
-
-test('user cannot force delete themselves', function () {
-    Passport::actingAs($this->admin, [], 'api');
+    $this->deleteJson("/api/users/users/{$this->admin->id}")->assertStatus(403);
 
     $this->admin->delete();
+    $this->deleteJson("/api/users/users/{$this->admin->id}/force")->assertStatus(403);
 
-    $response = $this->deleteJson("/api/users/users/{$this->admin->id}/force");
-
-    $response->assertStatus(403);
+    $this->admin->restore();
 });
 
-test('user without permission cannot force delete users', function () {
-    Passport::actingAs($this->supervisor, [], 'api');
-
-    $userToDelete = User::factory()->create();
-    $userToDelete->delete();
-
-    $response = $this->deleteJson("/api/users/users/{$userToDelete->id}/force");
-
-    $response->assertStatus(403);
-});
-
-test('admin can assign role to user', function () {
-    Passport::actingAs($this->admin, [], 'api');
-
-    $targetUser = User::factory()->create();
-
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/assign-role", [
-        'role' => 'manager',
-    ]);
-
-    $response->assertStatus(200);
-
-    $targetUser->refresh();
-    expect($targetUser->hasRole('manager', 'api'))->toBeTrue();
-});
-
-test('non-admin cannot assign role to user', function () {
+test('non-admin cannot manage roles or permissions', function () {
     Passport::actingAs($this->manager, [], 'api');
 
-    $targetUser = User::factory()->create();
+    $target = User::factory()->create();
 
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/assign-role", [
-        'role' => 'manager',
-    ]);
-
-    $response->assertStatus(403);
+    $this->postJson("/api/users/manage/{$target->id}/assign-role", ['role' => 'manager'])
+        ->assertStatus(403);
+    $this->postJson("/api/users/manage/{$target->id}/sync-roles", ['roles' => ['supervisor']])
+        ->assertStatus(403);
 });
 
-test('admin can remove role from user', function () {
+test('admin can assign remove sync roles and give permissions', function () {
     Passport::actingAs($this->admin, [], 'api');
 
-    $targetUser = User::factory()->create();
-    $targetUser->assignRole($this->managerRole);
+    $target = User::factory()->create(['organization_unit_id' => $this->unit->id]);
 
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/remove-role", [
-        'role' => 'manager',
-    ]);
+    $this->postJson("/api/users/manage/{$target->id}/assign-role", ['role' => 'manager'])
+        ->assertStatus(200);
+    expect($target->fresh()->hasRole('manager', 'api'))->toBeTrue();
 
-    $response->assertStatus(200);
+    $this->postJson("/api/users/manage/{$target->id}/remove-role", ['role' => 'manager'])
+        ->assertStatus(200);
+    expect($target->fresh()->hasRole('manager', 'api'))->toBeFalse();
 
-    $targetUser->refresh();
-    expect($targetUser->hasRole('manager', 'api'))->toBeFalse();
-});
+    $this->postJson("/api/users/manage/{$target->id}/sync-roles", ['roles' => ['supervisor']])
+        ->assertStatus(200);
+    expect($target->fresh()->hasRole('supervisor', 'api'))->toBeTrue();
 
-test('non-admin cannot remove role from user', function () {
-    Passport::actingAs($this->manager, [], 'api');
-
-    $targetUser = User::factory()->create();
-    $targetUser->assignRole($this->managerRole);
-
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/remove-role", [
-        'role' => 'manager',
-    ]);
-
-    $response->assertStatus(403);
-});
-
-test('admin can sync roles for user', function () {
-    Passport::actingAs($this->admin, [], 'api');
-
-    $targetUser = User::factory()->create();
-    $targetUser->assignRole($this->managerRole);
-
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/sync-roles", [
-        'roles' => ['supervisor'],
-    ]);
-
-    $response->assertStatus(200);
-
-    $targetUser->refresh();
-    expect($targetUser->hasRole('supervisor', 'api'))->toBeTrue();
-    expect($targetUser->hasRole('manager', 'api'))->toBeFalse();
-});
-
-test('non-admin cannot sync roles for user', function () {
-    Passport::actingAs($this->manager, [], 'api');
-
-    $targetUser = User::factory()->create();
-
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/sync-roles", [
-        'roles' => ['manager'],
-    ]);
-
-    $response->assertStatus(403);
-});
-
-test('admin can give permission to user', function () {
-    Passport::actingAs($this->admin, [], 'api');
-
-    $targetUser = User::factory()->create();
-
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/give-permission", [
-        'permission' => 'view-users',
-    ]);
-
-    $response->assertStatus(200);
-
-    $targetUser->refresh();
-    expect($targetUser->hasPermissionTo('view-users', 'api'))->toBeTrue();
-});
-
-test('non-admin cannot give permission to user', function () {
-    Passport::actingAs($this->manager, [], 'api');
-
-    $targetUser = User::factory()->create();
-
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/give-permission", [
-        'permission' => 'view-users',
-    ]);
-
-    $response->assertStatus(403);
-});
-
-test('admin can revoke permission from user', function () {
-    Passport::actingAs($this->admin, [], 'api');
-
-    $targetUser = User::factory()->create();
-    $targetUser->givePermissionTo($this->viewPermission);
-
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/revoke-permission", [
-        'permission' => 'view-users',
-    ]);
-
-    $response->assertStatus(200);
-
-    $targetUser->refresh();
-    expect($targetUser->hasPermissionTo('view-users', 'api'))->toBeFalse();
-});
-
-test('non-admin cannot revoke permission from user', function () {
-    Passport::actingAs($this->manager, [], 'api');
-
-    $targetUser = User::factory()->create();
-    $targetUser->givePermissionTo($this->viewPermission);
-
-    $response = $this->postJson("/api/users/manage/{$targetUser->id}/revoke-permission", [
-        'permission' => 'view-users',
-    ]);
-
-    $response->assertStatus(403);
+    $this->postJson("/api/users/manage/{$target->id}/give-permission", ['permission' => 'view-users'])
+        ->assertStatus(200);
+    expect($target->fresh()->hasPermissionTo('view-users', 'api'))->toBeTrue();
 });

@@ -2,6 +2,7 @@
 
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Laravel\Passport\Passport;
 use Spatie\Permission\Models\Role;
@@ -10,12 +11,20 @@ beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
 
     $this->managerRole = Role::findByName('manager', 'api');
+    $this->unitA = OrganizationUnit::factory()->create();
+    $this->unitB = OrganizationUnit::factory()->create();
 });
 
 test('store attendance request denies users without create permission', function () {
-    $user = User::factory()->create();
-    $employee = Employee::factory()->create(['user_id' => $user->id]);
-    $location = Location::factory()->create(['user_id' => $user->id]);
+    $user = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $employee = Employee::factory()->create([
+        'user_id' => $user->id,
+        'organization_unit_id' => $this->unitA->id,
+    ]);
+    $location = Location::factory()->create([
+        'user_id' => $user->id,
+        'organization_unit_id' => $this->unitA->id,
+    ]);
 
     Passport::actingAs($user, [], 'api');
 
@@ -28,13 +37,12 @@ test('store attendance request denies users without create permission', function
     $response->assertStatus(403);
 });
 
-test('store attendance request denies employee outside user ownership', function () {
-    $user = User::factory()->create();
+test('store attendance request denies employee from another organization unit', function () {
+    $user = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
     $user->assignRole($this->managerRole);
 
-    $other = User::factory()->create();
-    $employee = Employee::factory()->create(['user_id' => $other->id]);
-    $location = Location::factory()->create(['user_id' => $user->id]);
+    $employee = Employee::factory()->create(['organization_unit_id' => $this->unitB->id]);
+    $location = Location::factory()->create(['organization_unit_id' => $this->unitA->id]);
 
     Passport::actingAs($user, [], 'api');
 
@@ -47,13 +55,12 @@ test('store attendance request denies employee outside user ownership', function
     $response->assertStatus(403);
 });
 
-test('store attendance request denies location outside user ownership', function () {
-    $user = User::factory()->create();
+test('store attendance request denies location from another organization unit', function () {
+    $user = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
     $user->assignRole($this->managerRole);
 
-    $other = User::factory()->create();
-    $employee = Employee::factory()->create(['user_id' => $user->id]);
-    $location = Location::factory()->create(['user_id' => $other->id]);
+    $employee = Employee::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $location = Location::factory()->create(['organization_unit_id' => $this->unitB->id]);
 
     Passport::actingAs($user, [], 'api');
 
@@ -67,11 +74,11 @@ test('store attendance request denies location outside user ownership', function
 });
 
 test('store attendance request validates boundaries and order', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
     $user->assignRole($this->managerRole);
 
-    $employee = Employee::factory()->create(['user_id' => $user->id]);
-    $location = Location::factory()->create(['user_id' => $user->id]);
+    $employee = Employee::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $location = Location::factory()->create(['organization_unit_id' => $this->unitA->id]);
 
     Passport::actingAs($user, [], 'api');
 
