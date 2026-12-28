@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\AuthTokenData;
 use App\DTOs\Auth\RegisterUserData;
 use App\Models\User;
 use App\Services\Audit\ActivityLogger;
@@ -32,14 +33,11 @@ class RegisterUserAction
 
             $this->activityLogger->log('user.registered', $user);
 
-            $tokenResult = $user->createToken('auth_token');
+            $tokens = AuthTokenData::fromTokenResult($user->createToken('auth_token'));
 
             return [
                 'user' => $user,
-                'access_token' => $tokenResult->accessToken,
-                'refresh_token' => $tokenResult->accessTokenId,
-                'token_type' => $tokenResult->tokenType,
-                'expires_in' => $tokenResult->expiresIn,
+                ...$tokens->toArray(),
             ];
         });
     }

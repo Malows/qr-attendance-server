@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\AuthTokenData;
 use App\DTOs\Auth\RefreshTokenData;
 use App\Exceptions\Auth\TokenCreationNotSupportedException;
 use App\Services\Audit\ActivityLogger;
@@ -26,20 +27,12 @@ class RefreshAccessTokenAction
         }
 
         $tokenResult = $data->authenticatable->createToken($data->tokenName);
-
-        $refreshToken = $data->useTokenModelIdForRefreshToken
-            ? $tokenResult->token->id
-            : $tokenResult->accessTokenId;
+        $tokens = AuthTokenData::fromTokenResult($tokenResult, $data->useTokenModelIdForRefreshToken);
 
         $this->activityLogger->log('token.refreshed', $data->authenticatable, [
             'token_name' => $data->tokenName,
         ]);
 
-        return [
-            'access_token' => $tokenResult->accessToken,
-            'refresh_token' => $refreshToken,
-            'token_type' => $tokenResult->tokenType,
-            'expires_in' => $tokenResult->expiresIn,
-        ];
+        return $tokens->toArray();
     }
 }

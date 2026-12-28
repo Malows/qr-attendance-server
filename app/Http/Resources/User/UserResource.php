@@ -21,6 +21,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'force_password_change' => $this->force_password_change,
             'email_verified_at' => $this->email_verified_at,
+            'two_factor_confirmed_at' => $this->two_factor_confirmed_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'deleted_at' => $this->deleted_at,

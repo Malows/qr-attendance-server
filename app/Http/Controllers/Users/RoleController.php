@@ -9,6 +9,9 @@ use App\Http\Requests\Users\Roles\RevokePermissionsRequest;
 use App\Http\Requests\Users\Roles\RevokeRolesRequest;
 use App\Http\Requests\Users\Roles\SyncRolesRequest;
 use App\Http\Requests\Users\Roles\ViewRolesRequest;
+use App\Http\Resources\Permission\PermissionResource;
+use App\Http\Resources\Role\RoleResource;
+use App\Http\Resources\User\UserResource;
 use App\Models\User;
 use App\Services\Roles\AssignRoleAction;
 use App\Services\Roles\GivePermissionAction;
@@ -25,7 +28,7 @@ class RoleController extends Controller
      */
     public function index(ViewRolesRequest $request, ListRolesAction $action)
     {
-        return response()->json($action->execute());
+        return response()->json(RoleResource::collection($action->execute())->resolve());
     }
 
     /**
@@ -33,7 +36,7 @@ class RoleController extends Controller
      */
     public function permissions(ViewRolesRequest $request, ListPermissionsAction $action)
     {
-        return response()->json($action->execute());
+        return response()->json(PermissionResource::collection($action->execute())->resolve());
     }
 
     /**
@@ -47,7 +50,7 @@ class RoleController extends Controller
 
         return response()->json([
             'message' => __('messages.responses.role_assigned'),
-            'user' => $updatedUser,
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 
@@ -62,7 +65,7 @@ class RoleController extends Controller
 
         return response()->json([
             'message' => __('messages.responses.role_removed'),
-            'user' => $updatedUser,
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 
@@ -77,7 +80,7 @@ class RoleController extends Controller
 
         return response()->json([
             'message' => __('messages.responses.roles_synced'),
-            'user' => $updatedUser,
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 
@@ -92,7 +95,7 @@ class RoleController extends Controller
 
         return response()->json([
             'message' => __('messages.responses.permission_granted'),
-            'user' => $updatedUser,
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 
@@ -107,7 +110,7 @@ class RoleController extends Controller
 
         return response()->json([
             'message' => __('messages.responses.permission_revoked'),
-            'user' => $updatedUser,
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 }

@@ -2,6 +2,10 @@
 
 namespace App\Http\Resources\Auth;
 
+use App\Http\Resources\Employee\EmployeeResource;
+use App\Http\Resources\User\UserResource;
+use App\Models\Employee;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,9 +27,19 @@ class AuthPayloadResource extends JsonResource
             'force_password_change',
             'message',
         ] as $key) {
-            if (is_array($this->resource) && array_key_exists($key, $this->resource)) {
-                $payload[$key] = $this->resource[$key];
+            if (! is_array($this->resource) || ! array_key_exists($key, $this->resource)) {
+                continue;
             }
+
+            $value = $this->resource[$key];
+
+            if ($value instanceof User) {
+                $value = (new UserResource($value))->resolve();
+            } elseif ($value instanceof Employee) {
+                $value = (new EmployeeResource($value))->resolve();
+            }
+
+            $payload[$key] = $value;
         }
 
         return $payload;

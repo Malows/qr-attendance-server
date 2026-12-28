@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Employees;
 
+use App\DTOs\Auth\AuthPayload;
+use App\DTOs\Auth\AuthTokenData;
 use App\DTOs\Auth\LoginData;
 use App\DTOs\Auth\RefreshTokenData;
 use App\DTOs\Auth\UpdatePasswordData;
@@ -10,6 +12,7 @@ use App\Http\Requests\Employees\LoginRequest;
 use App\Http\Requests\Employees\UpdatePasswordRequest;
 use App\Http\Requests\RefreshTokenRequest;
 use App\Http\Resources\Auth\AuthPayloadResource;
+use App\Http\Resources\Employee\EmployeeResource;
 use App\Services\Auth\AuthenticateEmployeeAction;
 use App\Services\Auth\LogoutAction;
 use App\Services\Auth\RefreshAccessTokenAction;
@@ -57,14 +60,14 @@ class AuthController extends Controller
             )
         );
 
-        return response()->json((new AuthPayloadResource([
-            'employee' => $employee,
-            'access_token' => $tokens['access_token'],
-            'refresh_token' => $tokens['refresh_token'],
-            'token_type' => $tokens['token_type'],
-            'expires_in' => $tokens['expires_in'],
-            'message' => __('messages.responses.token_refreshed'),
-        ]))->resolve());
+        return response()->json((new AuthPayloadResource(
+            AuthPayload::withSubject(
+                'employee',
+                $employee,
+                AuthTokenData::fromArray($tokens),
+                __('messages.responses.token_refreshed')
+            )->toArray()
+        ))->resolve());
     }
 
     /**
@@ -75,7 +78,7 @@ class AuthController extends Controller
         // The authenticated employee from the employee guard
         $employee = $request->user('employee');
 
-        return response()->json(['data' => $employee]);
+        return response()->json(['data' => (new EmployeeResource($employee))->resolve()]);
     }
 
     /**

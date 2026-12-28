@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\AuthTokenData;
 use App\DTOs\Auth\LoginData;
 use App\Services\Auth\Concerns\ExtractsOAuthErrorMessage;
 use Illuminate\Http\Client\RequestException;
@@ -27,21 +28,21 @@ class OAuthPasswordGrantClient implements LoginTokenIssuer
             ->json();
     }
 
-    public function issueUserToken(LoginData $data): array
+    public function issueUserToken(LoginData $data): AuthTokenData
     {
-        return $this->requestToken([
+        return AuthTokenData::fromArray($this->requestToken([
             'grant_type' => 'password',
             'client_id' => config('services.passport.users_client_id'),
             'client_secret' => config('services.passport.users_client_secret'),
             'username' => $data->username,
             'password' => $data->password,
             'scope' => '',
-        ]);
+        ]));
     }
 
-    public function issueEmployeeToken(LoginData $data): array
+    public function issueEmployeeToken(LoginData $data): AuthTokenData
     {
-        return $this->requestToken([
+        return AuthTokenData::fromArray($this->requestToken([
             'grant_type' => 'password',
             'client_id' => config('services.passport.employees_client_id'),
             'client_secret' => config('services.passport.employees_client_secret'),
@@ -49,6 +50,6 @@ class OAuthPasswordGrantClient implements LoginTokenIssuer
             'password' => $data->password,
             'provider' => 'employees',
             'scope' => '',
-        ]);
+        ]));
     }
 }

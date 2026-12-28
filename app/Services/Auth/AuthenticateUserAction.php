@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\AuthPayload;
 use App\DTOs\Auth\LoginData;
 use App\Models\User;
 use Illuminate\Http\Client\RequestException;
@@ -22,7 +23,7 @@ class AuthenticateUserAction
     public function execute(LoginData $data): array
     {
         try {
-            $tokenData = $this->tokenIssuer->issueUserToken($data);
+            $tokens = $this->tokenIssuer->issueUserToken($data);
         } catch (RequestException $e) {
             Log::error('Login failed', ['error' => $e->getMessage()]);
 
@@ -42,17 +43,10 @@ class AuthenticateUserAction
         }
 
         $forcePasswordChange = $user->force_password_change ?? false;
+        $message = $forcePasswordChange && ! $data->password
+            ? __('messages.login.password_change_required')
+            : __('messages.login.success');
 
-        return [
-            'user' => $user,
-            'access_token' => $tokenData['access_token'],
-            'refresh_token' => $tokenData['refresh_token'],
-            'token_type' => $tokenData['token_type'],
-            'expires_in' => $tokenData['expires_in'],
-            'force_password_change' => $forcePasswordChange,
-            'message' => $forcePasswordChange && ! $data->password
-                ? __('messages.login.password_change_required')
-                : __('messages.login.success'),
-        ];
+        return AuthPayload::withSubject('user', $user, $tokens, $message, $forcePasswordChange)->toArray();
     }
 }

@@ -2,12 +2,12 @@
 
 namespace App\Services\Attendances;
 
-use App\DTOs\Attendances\AttendanceData;
+use App\DTOs\Attendances\CreateAttendanceData;
 use App\Models\Attendance;
 
 class CreateAttendanceAction
 {
-    public function execute(AttendanceData $data): Attendance
+    public function execute(CreateAttendanceData $data): Attendance
     {
         $attendance = Attendance::create($data->toArray());
 

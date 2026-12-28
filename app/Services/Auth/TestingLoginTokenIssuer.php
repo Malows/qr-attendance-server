@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\AuthTokenData;
 use App\DTOs\Auth\LoginData;
 use App\Models\Employee;
 use App\Models\User;
@@ -13,7 +14,7 @@ class TestingLoginTokenIssuer implements LoginTokenIssuer
 {
     use ExtractsOAuthErrorMessage;
 
-    public function issueUserToken(LoginData $data): array
+    public function issueUserToken(LoginData $data): AuthTokenData
     {
         $user = User::where('email', $data->username)->first();
 
@@ -29,10 +30,10 @@ class TestingLoginTokenIssuer implements LoginTokenIssuer
             ]);
         }
 
-        return $this->tokenPayload($user->createToken('user_token'));
+        return $this->tokenData($user->createToken('user_token'));
     }
 
-    public function issueEmployeeToken(LoginData $data): array
+    public function issueEmployeeToken(LoginData $data): AuthTokenData
     {
         $employee = Employee::where('is_active', true)
             ->where(function ($query) use ($data): void {
@@ -53,19 +54,16 @@ class TestingLoginTokenIssuer implements LoginTokenIssuer
             ]);
         }
 
-        return $this->tokenPayload($employee->createToken('employee_token'));
+        return $this->tokenData($employee->createToken('employee_token'));
     }
 
-    /**
-     * @return array{access_token:string, refresh_token:int|string, token_type:string, expires_in:int}
-     */
-    private function tokenPayload(object $tokenResult): array
+    private function tokenData(object $tokenResult): AuthTokenData
     {
-        return [
-            'access_token' => $tokenResult->accessToken,
-            'refresh_token' => $tokenResult->token->id,
-            'token_type' => 'Bearer',
-            'expires_in' => config('passport.tokens_expire_in', 21600),
-        ];
+        return AuthTokenData::fromTokenResult(
+            $tokenResult,
+            useTokenModelIdForRefreshToken: true,
+            tokenType: 'Bearer',
+            expiresIn: (int) config('passport.tokens_expire_in', 21600)
+        );
     }
 }

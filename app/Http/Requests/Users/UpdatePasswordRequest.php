@@ -2,31 +2,12 @@
 
 namespace App\Http\Requests\Users;
 
-use App\Http\Requests\Concerns\HasLocalizedValidation;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Auth\UpdatePasswordRequest as BaseUpdatePasswordRequest;
 
-class UpdatePasswordRequest extends FormRequest
+class UpdatePasswordRequest extends BaseUpdatePasswordRequest
 {
-    use HasLocalizedValidation;
-
-    protected function validationKey(): string
+    protected function guardName(): string
     {
-        return 'auth_update_password';
-    }
-
-    public function authorize(): bool
-    {
-        // User must be authenticated to update their password
-        return $this->user('api') !== null;
-    }
-
-    public function rules(): array
-    {
-        $user = $this->user('api');
-
-        return [
-            'current_password' => $user->force_password_change ? 'nullable' : 'required|string|current_password:api',
-            'new_password' => 'required|string|min:8|confirmed',
-        ];
+        return 'api';
     }
 }

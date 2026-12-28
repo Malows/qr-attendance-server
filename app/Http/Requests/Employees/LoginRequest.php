@@ -2,23 +2,15 @@
 
 namespace App\Http\Requests\Employees;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Auth\LoginRequest as BaseLoginRequest;
 
-class LoginRequest extends FormRequest
+class LoginRequest extends BaseLoginRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
-     * @return array<string, mixed>
+     * @return array<int, string>
      */
-    public function rules(): array
+    protected function passwordRules(): array
     {
-        return [
-            'username' => ['required', 'string'],
-            'password' => ['nullable', 'string'],
-        ];
+        return ['nullable', 'string'];
     }
 }

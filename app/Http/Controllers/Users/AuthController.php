@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Users;
 
+use App\DTOs\Auth\AuthPayload;
+use App\DTOs\Auth\AuthTokenData;
 use App\DTOs\Auth\LoginData;
 use App\DTOs\Auth\RefreshTokenData;
 use App\DTOs\Auth\RegisterUserData;
@@ -12,6 +14,7 @@ use App\Http\Requests\RefreshTokenRequest;
 use App\Http\Requests\Users\RegisterRequest;
 use App\Http\Requests\Users\UpdatePasswordRequest;
 use App\Http\Resources\Auth\AuthPayloadResource;
+use App\Http\Resources\User\UserResource;
 use App\Services\Auth\AuthenticateUserAction;
 use App\Services\Auth\LogoutAction;
 use App\Services\Auth\RefreshAccessTokenAction;
@@ -68,13 +71,12 @@ class AuthController extends Controller
             )
         );
 
-        return response()->json((new AuthPayloadResource([
-            'access_token' => $tokens['access_token'],
-            'refresh_token' => $tokens['refresh_token'],
-            'token_type' => $tokens['token_type'],
-            'expires_in' => $tokens['expires_in'],
-            'message' => __('messages.responses.token_refreshed'),
-        ]))->resolve());
+        return response()->json(
+            AuthPayload::tokens(
+                AuthTokenData::fromArray($tokens),
+                __('messages.responses.token_refreshed')
+            )->toArray()
+        );
     }
 
     /**
@@ -84,7 +86,7 @@ class AuthController extends Controller
     {
         $user = $request->user('api')->load('roles:id,name');
 
-        return response()->json($user);
+        return response()->json((new UserResource($user))->resolve());
     }
 
     /**

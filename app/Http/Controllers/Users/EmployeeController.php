@@ -7,6 +7,7 @@ use App\Http\Requests\Users\Employees\IndexRequest;
 use App\Http\Requests\Users\Employees\ResetPasswordRequest;
 use App\Http\Requests\Users\Employees\StoreRequest;
 use App\Http\Requests\Users\Employees\UpdateRequest;
+use App\Http\Resources\Employee\EmployeeResource;
 use App\Models\Employee;
 use App\Services\Employees\CreateEmployeeAction;
 use App\Services\Employees\DeleteEmployeeAction;
@@ -27,7 +28,7 @@ class EmployeeController extends Controller
             $request->only(['search', 'is_active'])
         );
 
-        return response()->json($employees);
+        return response()->json(EmployeeResource::collection($employees)->resolve());
     }
 
     /**
@@ -39,7 +40,7 @@ class EmployeeController extends Controller
 
         $employee = $action->execute($request->user(), $validated);
 
-        return response()->json($employee, 201);
+        return response()->json((new EmployeeResource($employee))->resolve(), 201);
     }
 
     /**
@@ -51,7 +52,7 @@ class EmployeeController extends Controller
 
         $employee = $action->execute($employee);
 
-        return response()->json($employee);
+        return response()->json((new EmployeeResource($employee))->resolve());
     }
 
     /**
@@ -63,7 +64,7 @@ class EmployeeController extends Controller
 
         $updatedEmployee = $action->execute($employee, $validated);
 
-        return response()->json($updatedEmployee);
+        return response()->json((new EmployeeResource($updatedEmployee))->resolve());
     }
 
     /**
@@ -92,7 +93,7 @@ class EmployeeController extends Controller
 
         return response()->json([
             'message' => __('messages.responses.employee_password_reset'),
-            'data' => $resetEmployee,
+            'data' => (new EmployeeResource($resetEmployee))->resolve(),
         ]);
     }
 }
