@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class RateLimitServiceProvider extends ServiceProvider
 {
@@ -44,11 +45,14 @@ class RateLimitServiceProvider extends ServiceProvider
 
         // Login rate limiting (prevent brute force)
         RateLimiter::for('login', function (Request $request) {
-            $key = $request->input('email') ?? $request->ip();
+            $identifier = $request->input('username') ?? $request->input('email');
+            $key = is_string($identifier) && trim($identifier) !== ''
+                ? Str::lower(trim($identifier))
+                : $request->ip();
 
             return Limit::perMinute(5)->by($key)->response(function () {
                 return response()->json([
-                    'message' => 'Too many login attempts. Please try again later.',
+                    'message' => __('messages.responses.too_many_login_attempts'),
                 ], 429);
             });
         });

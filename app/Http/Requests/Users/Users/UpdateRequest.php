@@ -2,11 +2,20 @@
 
 namespace App\Http\Requests\Users\Users;
 
+use App\Http\Requests\Concerns\HasLocalizedValidation;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateRequest extends FormRequest
 {
+    use HasLocalizedValidation;
+
+    protected function validationKey(): string
+    {
+        return 'users_users_update';
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -20,7 +29,7 @@ class UpdateRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -37,35 +46,6 @@ class UpdateRequest extends FormRequest
             ],
             'password' => ['sometimes', 'string', 'min:8', 'confirmed'],
             'force_password_change' => ['sometimes', 'boolean'],
-        ];
-    }
-
-    /**
-     * Get custom attributes for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function attributes(): array
-    {
-        return [
-            'name' => __('attributes.name'),
-            'email' => __('attributes.email'),
-            'password' => __('attributes.password'),
-            'force_password_change' => __('attributes.force_password_change'),
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'email.unique' => __('validation.unique', ['attribute' => __('attributes.email')]),
-            'password.confirmed' => __('validation.confirmed', ['attribute' => __('attributes.password')]),
-            'password.min' => __('validation.min.string', ['attribute' => __('attributes.password'), 'min' => 8]),
         ];
     }
 }

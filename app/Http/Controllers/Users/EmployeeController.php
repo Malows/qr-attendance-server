@@ -7,101 +7,93 @@ use App\Http\Requests\Users\Employees\IndexRequest;
 use App\Http\Requests\Users\Employees\ResetPasswordRequest;
 use App\Http\Requests\Users\Employees\StoreRequest;
 use App\Http\Requests\Users\Employees\UpdateRequest;
+use App\Http\Resources\Employee\EmployeeResource;
 use App\Models\Employee;
+use App\Services\Employees\CreateEmployeeAction;
+use App\Services\Employees\DeleteEmployeeAction;
+use App\Services\Employees\ListEmployeesAction;
+use App\Services\Employees\ResetEmployeePasswordAction;
+use App\Services\Employees\ShowEmployeeDetailsAction;
+use App\Services\Employees\UpdateEmployeeAction;
 
 class EmployeeController extends Controller
 {
     /**
      * Display a listing of the user's employees.
      */
-    public function index(IndexRequest $request)
+    public function index(IndexRequest $request, ListEmployeesAction $action)
     {
-        $user = $request->user();
-        $query = Employee::query()->visible($user)->with(['locations']);
+        $employees = $action->execute(
+            $request->user(),
+            $request->only(['search', 'is_active'])
+        );
 
-        // Search functionality
-        if ($request->has('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('employee_code', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter by active status
-        if ($request->has('is_active')) {
-            $query->where('is_active', $request->boolean('is_active'));
-        }
-
-        return response()->json($query->get());
+        return response()->json(EmployeeResource::collection($employees)->resolve());
     }
 
     /**
      * Store a newly created employee.
      */
-    public function store(StoreRequest $request)
+    public function store(StoreRequest $request, CreateEmployeeAction $action)
     {
         $validated = $request->validated();
 
-        $employee = $request->user()->employees()->create($validated);
+        $employee = $action->execute($request->user(), $validated);
 
-        return response()->json($employee, 201);
+        return response()->json((new EmployeeResource($employee))->resolve(), 201);
     }
 
     /**
      * Display the specified employee.
      */
-    public function show(Employee $employee)
+    public function show(Employee $employee, ShowEmployeeDetailsAction $action)
     {
         $this->authorize('view', $employee);
 
-        $employee->load(['attendances', 'locations']);
+        $employee = $action->execute($employee);
 
-        return response()->json($employee);
+        return response()->json((new EmployeeResource($employee))->resolve());
     }
 
     /**
      * Update the specified employee.
      */
-    public function update(UpdateRequest $request, Employee $employee)
+    public function update(UpdateRequest $request, Employee $employee, UpdateEmployeeAction $action)
     {
         $validated = $request->validated();
 
-        $employee->update($validated);
+        $updatedEmployee = $action->execute($employee, $validated);
 
-        return response()->json($employee);
+        return response()->json((new EmployeeResource($updatedEmployee))->resolve());
     }
 
     /**
      * Remove the specified employee (soft delete).
      */
-    public function destroy(Employee $employee)
+    public function destroy(Employee $employee, DeleteEmployeeAction $action)
     {
         $this->authorize('delete', $employee);
 
-        $employee->delete();
+        $action->execute($employee);
 
-        return response()->json(['message' => 'Employee deleted successfully'], 200);
+        return response()->json(['message' => __('messages.responses.employee_deleted')], 200);
     }
 
     /**
      * Reset employee password - forces password change on next login
      */
-    public function resetPassword(ResetPasswordRequest $request, Employee $employee)
-    {
+    public function resetPassword(
+        ResetPasswordRequest $request,
+        Employee $employee,
+        ResetEmployeePasswordAction $action
+    ) {
         $this->authorize('update', $employee);
 
-        $employee->update([
-            'password' => null,
-            'force_password_change' => true,
-        ]);
+        $resetEmployee = $action->execute($employee);
 
         return response()->json([
-            'message' => 'Contraseña del empleado reseteada correctamente. '
-                .'El empleado deberá establecer una nueva contraseña en su próximo ingreso.',
-            'data' => $employee,
+            'message' => __('messages.responses.employee_password_reset'),
+            'data' => (new EmployeeResource($resetEmployee))->resolve(),
         ]);
     }
 }

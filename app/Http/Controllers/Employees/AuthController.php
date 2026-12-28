@@ -2,138 +2,42 @@
 
 namespace App\Http\Controllers\Employees;
 
+use App\DTOs\Auth\AuthPayload;
+use App\DTOs\Auth\AuthTokenData;
+use App\DTOs\Auth\LoginData;
+use App\DTOs\Auth\RefreshTokenData;
+use App\DTOs\Auth\UpdatePasswordData;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Employees\LoginRequest;
 use App\Http\Requests\Employees\UpdatePasswordRequest;
 use App\Http\Requests\RefreshTokenRequest;
-use App\Models\Employee;
-use App\Traits\HasTranslatedResponses;
+use App\Http\Resources\Auth\AuthPayloadResource;
+use App\Http\Resources\Employee\EmployeeResource;
+use App\Services\Auth\AuthenticateEmployeeAction;
+use App\Services\Auth\LogoutAction;
+use App\Services\Auth\RefreshAccessTokenAction;
+use App\Services\Auth\UpdatePasswordAction;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    use HasTranslatedResponses;
-
     /**
      * Login employee with email and password
      * Employees authenticate separately from Users using employee guard
      */
-    public function login(Request $request)
+    public function login(LoginRequest $request, AuthenticateEmployeeAction $action)
     {
-        $request->validate([
-            'username' => 'required|string',
-            'password' => 'nullable|string',
-        ]);
+        $data = $action->execute(LoginData::fromArray($request->only(['username', 'password'])));
 
-        // Check if employee exists and is active
-        $employee = Employee::where('is_active', true)
-            ->where(function ($query) use ($request) {
-                $query->where('email', $request->username)
-                    ->orWhere('employee_code', $request->username);
-            })
-            ->first();
-
-        if (! $employee) {
-            throw ValidationException::withMessages([
-                'username' => [__('messages.login.employee_not_found')],
-            ]);
-        }
-
-        // In testing environment or force password change, use direct authentication
-        if (app()->environment('testing') || $employee->force_password_change) {
-            // Special handling for force_password_change
-            if ($employee->force_password_change) {
-                // Allow login without password for password reset flow
-                if (! $request->password) {
-                    // Create a temporary token for password change
-                    $tokenResult = $employee->createToken('employee_token');
-
-                    return response()->json([
-                        'employee' => $employee,
-                        'access_token' => $tokenResult->accessToken,
-                        'refresh_token' => $tokenResult->token->id, // @phpstan-ignore-line
-                        'token_type' => 'Bearer',
-                        'expires_in' => config('passport.tokens_expire_in', 21600),
-                        'force_password_change' => true,
-                        'message' => __('messages.login.password_change_required'),
-                    ]);
-                }
-            }
-
-            // Normal authentication - password is required
-            if (! $employee->force_password_change) {
-                $hasPassword = $request->has('password');
-                $matchPassword = Hash::check($request->get('password', null), $employee->password);
-
-                if (! $hasPassword || ! $matchPassword) {
-                    throw ValidationException::withMessages([
-                        'username' => [__('messages.login.invalid_credentials')],
-                    ]);
-                }
-            }
-
-            // Create token for employee using employee guard
-            $tokenResult = $employee->createToken('employee_token');
-
-            return response()->json([
-                'employee' => $employee,
-                'access_token' => $tokenResult->accessToken,
-                'refresh_token' => $tokenResult->token->id, // @phpstan-ignore-line
-                'token_type' => 'Bearer',
-                'expires_in' => config('passport.tokens_expire_in', 21600),
-                'force_password_change' => $employee->force_password_change,
-                'message' => __('messages.login.success'),
-            ]);
-        }
-
-        // Use OAuth password grant for production
-        $http = new \GuzzleHttp\Client;
-
-        try {
-            $response = $http->post(config('services.passport.login_endpoint'), [
-                'form_params' => [
-                    'grant_type' => 'password',
-                    'client_id' => config('services.passport.employees_client_id'),
-                    'client_secret' => config('services.passport.employees_client_secret'),
-                    'username' => $request->username,
-                    'password' => $request->password,
-                    'provider' => 'employees',
-                    'scope' => '',
-                ],
-            ]);
-
-            $tokenData = json_decode((string) $response->getBody(), true);
-
-            return response()->json([
-                'employee' => $employee,
-                'access_token' => $tokenData['access_token'],
-                'refresh_token' => $tokenData['refresh_token'],
-                'token_type' => $tokenData['token_type'],
-                'expires_in' => $tokenData['expires_in'],
-                'force_password_change' => $employee->force_password_change,
-                'message' => __('messages.login.success'),
-            ]);
-        } catch (\GuzzleHttp\Exception\ClientException $e) {
-            $response = $e->getResponse();
-            $body = json_decode($response->getBody(), true);
-
-            throw ValidationException::withMessages([
-                'username' => [$body['message'] ?? __('messages.login.invalid_credentials')],
-            ]);
-        }
+        return response()->json((new AuthPayloadResource($data))->resolve());
     }
 
     /**
      * Logout employee (revoke token)
      */
-    public function logout(Request $request)
+    public function logout(Request $request, LogoutAction $action)
     {
-        $token = $request->user('employee')->token();
-
-        if ($token instanceof \Laravel\Passport\Token) {
-            $token->revoke();
-        }
+        $action->execute($request->user('employee')->token());
 
         return response()->json([
             'message' => __('messages.logout.success'),
@@ -143,40 +47,27 @@ class AuthController extends Controller
     /**
      * Refresh access token using refresh token
      */
-    public function refresh(RefreshTokenRequest $request)
+    public function refresh(RefreshTokenRequest $request, RefreshAccessTokenAction $action)
     {
-        // Get the employee from the current token
         $employee = $request->user('employee');
 
-        // Revoke the old token
-        $token = $request->user('employee')->token();
-        if ($token instanceof \Laravel\Passport\Token) {
-            $token->revoke();
-        }
+        $tokens = $action->execute(
+            new RefreshTokenData(
+                $employee,
+                $request->user('employee')->token(),
+                'employee_token',
+                true
+            )
+        );
 
-        // Create token for employee using employee guard
-        $tokenResult = $employee->createToken('employee_token');
-
-        // Get data from the token model
-        $accessToken = $tokenResult->accessToken;
-
-        // These might not exist on PersonalAccessTokenResult, but keeping as is
-        // with ignores if needed
-        $refreshToken = $tokenResult->accessTokenId;
-        $tokenType = $tokenResult->tokenType;
-        $expiresIn = $tokenResult->expiresIn;
-
-        // Get refresh token from the token model
-        $refreshToken = $tokenResult->token->id; // @phpstan-ignore-line
-
-        return response()->json([
-            'employee' => $employee,
-            'access_token' => $accessToken,
-            'refresh_token' => $refreshToken,
-            'token_type' => $tokenType,
-            'expires_in' => $expiresIn,
-            'message' => 'Token refreshed successfully',
-        ]);
+        return response()->json((new AuthPayloadResource(
+            AuthPayload::withSubject(
+                'employee',
+                $employee,
+                AuthTokenData::fromArray($tokens),
+                __('messages.responses.token_refreshed')
+            )->toArray()
+        ))->resolve());
     }
 
     /**
@@ -187,22 +78,19 @@ class AuthController extends Controller
         // The authenticated employee from the employee guard
         $employee = $request->user('employee');
 
-        return response()->json(['data' => $employee]);
+        return response()->json(['data' => (new EmployeeResource($employee))->resolve()]);
     }
 
     /**
      * Update employee password
      */
-    public function updatePassword(UpdatePasswordRequest $request)
+    public function updatePassword(UpdatePasswordRequest $request, UpdatePasswordAction $action)
     {
         $employee = $request->user('employee');
-
-        $employee->password = Hash::make($request->new_password);
-        $employee->force_password_change = false;
-        $employee->save();
+        $action->execute(new UpdatePasswordData($employee, $request->new_password));
 
         return response()->json([
-            'message' => 'Contraseña actualizada correctamente.',
+            'message' => __('messages.responses.password_updated'),
         ]);
     }
 }

@@ -4,7 +4,10 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Passport\Bridge\Client;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -124,7 +127,7 @@ test('employee force_password_change is cast to boolean', function () {
 test('employee hire_date is cast to date', function () {
     $employee = Employee::factory()->create(['hire_date' => '2023-01-15']);
 
-    expect($employee->hire_date)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
+    expect($employee->hire_date)->toBeInstanceOf(Carbon::class);
     expect($employee->hire_date->format('Y-m-d'))->toBe('2023-01-15');
 });
 
@@ -225,8 +228,8 @@ test('employee location relationship has timestamps', function () {
     $employee->locations()->attach($location->id);
 
     $pivot = $employee->locations()->first()->pivot;
-    expect($pivot->created_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
-    expect($pivot->updated_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
+    expect($pivot->created_at)->toBeInstanceOf(Carbon::class);
+    expect($pivot->updated_at)->toBeInstanceOf(Carbon::class);
 });
 
 test('employee location relationship prevents duplicates', function () {
@@ -239,7 +242,7 @@ test('employee location relationship prevents duplicates', function () {
 
     // Second attach should throw exception due to unique constraint
     expect(fn () => $employee->locations()->attach($location->id))
-        ->toThrow(\Illuminate\Database\QueryException::class);
+        ->toThrow(QueryException::class);
 });
 
 test('employee has location access method works', function () {
@@ -283,4 +286,62 @@ test('employee can assign and remove from multiple locations', function () {
     $employee->removeFromLocations([$location1->id, $location3->id]);
     expect($employee->fresh()->locations)->toHaveCount(1);
     expect($employee->fresh()->locations->first()->id)->toBe($location2->id);
+});
+
+test('employee create is logged in activity log', function () {
+    $employee = Employee::factory()->create();
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => Employee::class,
+        'subject_id' => $employee->id,
+        'event' => 'created',
+    ]);
+});
+
+test('employee update is logged in activity log', function () {
+    $employee = Employee::factory()->create();
+    $employee->update(['first_name' => 'Updated']);
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => Employee::class,
+        'subject_id' => $employee->id,
+        'event' => 'updated',
+    ]);
+});
+
+test('employee findForPassport resolves by email and employee_code', function () {
+    $employee = Employee::factory()->create([
+        'email' => 'passport@example.com',
+        'employee_code' => 'EMP-PASS',
+    ]);
+
+    $client = new Client('client-id');
+
+    $byEmail = (new Employee)->findForPassport('passport@example.com', $client);
+    $byCode = (new Employee)->findForPassport('EMP-PASS', $client);
+
+    expect($byEmail->id)->toBe($employee->id);
+    expect($byCode->id)->toBe($employee->id);
+});
+
+test('employee activity log options are configured', function () {
+    $employee = new Employee;
+    $options = $employee->getActivitylogOptions();
+
+    expect($options->logAttributes)->toBe([
+        'user_id',
+        'first_name',
+        'last_name',
+        'email',
+        'phone',
+        'employee_code',
+        'hire_date',
+        'position',
+        'notes',
+        'is_active',
+        'force_password_change',
+    ]);
+    expect($options->logOnlyDirty)->toBeTrue();
+    expect($options->logEmptyChanges)->toBeFalse();
+    expect($options->dontLogIfAttributesChangedOnly)->toBe(['password', 'remember_token']);
 });

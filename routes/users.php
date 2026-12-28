@@ -45,6 +45,11 @@ Route::middleware(['auth:api', 'throttle:users-api'])->group(function () {
         'users' => UserController::class,
     ]);
 
+    // QR code endpoint for locations
+    Route::get('locations/{location}/qr', [LocationController::class, 'qr'])
+        ->middleware('can:view,location')
+        ->name('locations.qr');
+
     // Reset employee password (Administrators and Managers only)
     Route::post('employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword'])
         ->name('employees.reset-password');

@@ -116,7 +116,7 @@ test('employee cannot login with invalid code', function () {
 });
 
 test('authenticated employee can get their profile', function () {
-    /** @var \App\Models\Employee $employee */
+    /** @var Employee $employee */
     $employee = Employee::factory()->create([
         'user_id' => $this->user->id,
         'password' => Hash::make('password123'),
@@ -135,7 +135,7 @@ test('authenticated employee can get their profile', function () {
         ]);
 });
 test('employee can logout', function () {
-    /** @var \App\Models\Employee $employee */
+    /** @var Employee $employee */
     $employee = Employee::factory()->create([
         'user_id' => $this->user->id,
         'password' => Hash::make('password123'),
@@ -163,7 +163,7 @@ test('employee can refresh token', function () {
         'password' => Hash::make('password123'),
     ]);
 
-    /** @var \App\Models\Employee $employee */
+    /** @var Employee $employee */
     Passport::actingAs($employee, [], 'employee');
 
     $response = $this->postJson($this->routes['refresh'], [
@@ -193,7 +193,7 @@ test('employee refresh token requires authentication', function () {
 
 // Password Update Tests
 test('employee can update password with current password', function () {
-    /** @var \App\Models\Employee $employee */
+    /** @var Employee $employee */
     $employee = Employee::factory()->create([
         'user_id' => $this->user->id,
         'password' => Hash::make('oldpassword123'),
@@ -220,7 +220,7 @@ test('employee can update password with current password', function () {
 });
 
 test('employee can update password when force_password_change is true without current password', function () {
-    /** @var \App\Models\Employee $employee */
+    /** @var Employee $employee */
     $employee = Employee::factory()->create([
         'user_id' => $this->user->id,
         'password' => null,
@@ -246,7 +246,7 @@ test('employee can update password when force_password_change is true without cu
 });
 
 test('employee cannot update password with incorrect current password', function () {
-    /** @var \App\Models\Employee $employee */
+    /** @var Employee $employee */
     $employee = Employee::factory()->create([
         'user_id' => $this->user->id,
         'password' => Hash::make('oldpassword123'),
@@ -266,7 +266,7 @@ test('employee cannot update password with incorrect current password', function
 });
 
 test('employee must provide current password when force_password_change is false', function () {
-    /** @var \App\Models\Employee $employee */
+    /** @var Employee $employee */
     $employee = Employee::factory()->create([
         'user_id' => $this->user->id,
         'password' => Hash::make('oldpassword123'),
@@ -285,7 +285,7 @@ test('employee must provide current password when force_password_change is false
 });
 
 test('employee new password must be confirmed', function () {
-    /** @var \App\Models\Employee $employee */
+    /** @var Employee $employee */
     $employee = Employee::factory()->create([
         'user_id' => $this->user->id,
         'password' => Hash::make('oldpassword123'),
@@ -305,7 +305,7 @@ test('employee new password must be confirmed', function () {
 });
 
 test('employee new password must meet minimum length requirement', function () {
-    /** @var \App\Models\Employee $employee */
+    /** @var Employee $employee */
     $employee = Employee::factory()->create([
         'user_id' => $this->user->id,
         'password' => Hash::make('oldpassword123'),

@@ -2,10 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\Location;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Location>
+ * @extends Factory<Location>
  */
 class LocationFactory extends Factory
 {
@@ -17,7 +20,7 @@ class LocationFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => \App\Models\User::factory(),
+            'user_id' => User::factory(),
             'name' => fake()->company().' '.fake()->randomElement(['Office', 'Branch', 'Warehouse', 'Store']),
             'address' => fake()->streetAddress(),
             'city' => fake()->city(),
@@ -25,6 +28,9 @@ class LocationFactory extends Factory
             'longitude' => fake()->longitude(),
             'description' => fake()->optional()->sentence(),
             'is_active' => fake()->boolean(90),
+            'uuid' => (string) Str::uuid(),
+            'qrcode_path' => '',
+            'qrcode_url' => '',
         ];
     }
 }

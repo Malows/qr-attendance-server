@@ -83,16 +83,14 @@ test('command shows correct translation coverage percentage', function () {
 test('command warns when translation coverage is low', function () {
     // Crear archivos con muchos strings hardcoded para simular baja cobertura
     $phpFileName = app_path('Http/Controllers/TestCoverageController.php');
-    $phpContent = '<?php
-class TestController {
-    public function index() {
-        return response()->json([
-            "message" => "This is a hardcoded message that should be translated",
-            "error" => "Another hardcoded error message here for testing",
-            "success" => "Yet another hardcoded success message to test coverage"
-        ]);
+    $lines = ['<?php', 'class TestController {', 'public function index() {', 'return response()->json(['];
+    for ($i = 0; $i < 250; $i++) {
+        $lines[] = '"message'.$i.'" => "Hardcoded message number '.$i.' for translation coverage test",';
     }
-}';
+    $lines[] = ']);';
+    $lines[] = '}';
+    $lines[] = '}';
+    $phpContent = implode("\n", $lines);
     File::put($phpFileName, $phpContent);
 
     $exitCode = Artisan::call('translate:check');
@@ -101,12 +99,51 @@ class TestController {
 
     $output = Artisan::output();
 
-    // Verificar que muestra advertencia de baja cobertura si es necesario
-    if (str_contains($output, '⚠️')) {
-        expect($output)->toContain('⚠️  Consider translating more messages');
-    }
+    expect($output)->toContain('⚠️  Consider translating more messages');
 
     // Limpiar archivo temporal
+    File::delete($phpFileName);
+});
+
+test('command reports missing translation keys', function () {
+    $phpFileName = app_path('Http/Controllers/Users/TestMissingController.php');
+    $phpContent = '<?php
+class TestController {
+    public function index() {
+        return __("messages.key_that_does_not_exist");
+    }
+}';
+    File::put($phpFileName, $phpContent);
+
+    $exitCode = Artisan::call('translate:check', ['--missing' => true]);
+
+    expect($exitCode)->toBe(0);
+
+    $output = Artisan::output();
+    expect($output)->toContain('Missing keys in es');
+    expect($output)->toContain('Missing keys in en');
+    expect($output)->toContain('messages.key_that_does_not_exist');
+
+    File::delete($phpFileName);
+});
+
+test('command reports missing translation file', function () {
+    $phpFileName = app_path('Http/Controllers/Users/TestMissingFileController.php');
+    $phpContent = '<?php
+class TestController {
+    public function index() {
+        return __("missingfile.key");
+    }
+}';
+    File::put($phpFileName, $phpContent);
+
+    $exitCode = Artisan::call('translate:check', ['--missing' => true]);
+
+    expect($exitCode)->toBe(0);
+
+    $output = Artisan::output();
+    expect($output)->toContain('missingfile.key');
+
     File::delete($phpFileName);
 });
 

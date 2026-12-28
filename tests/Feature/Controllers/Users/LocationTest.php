@@ -2,6 +2,7 @@
 
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 use Spatie\Permission\Models\Role;
 
@@ -54,6 +55,31 @@ test('admin can create a location', function () {
         'name' => 'Main Office',
         'user_id' => $this->admin->id,
     ]);
+});
+
+test('creating location generates QR code', function () {
+    Storage::fake('public');
+
+    $locationData = [
+        'name' => 'QR Test Office',
+        'address' => '123 QR St',
+        'city' => 'QR City',
+        'latitude' => 40.7128,
+        'longitude' => -74.0060,
+        'is_active' => true,
+    ];
+
+    Passport::actingAs($this->admin, [], 'api');
+
+    $response = $this->postJson('/api/users/locations', $locationData);
+
+    $response->assertStatus(201);
+
+    $location = Location::where('name', 'QR Test Office')->first();
+    expect($location)->not->toBeNull();
+    expect($location->uuid)->not->toBeNull();
+
+    Storage::disk('public')->assertExists("qrs/{$location->uuid}.png");
 });
 
 test('location requires name', function () {
@@ -133,4 +159,53 @@ test('unauthorized user cannot create location', function () {
     ]);
 
     $response->assertStatus(403);
+});
+
+test('admin can access location QR code', function () {
+    $location = Location::factory()->create(['user_id' => $this->admin->id]);
+
+    Passport::actingAs($this->admin, [], 'api');
+
+    $response = $this->get("/api/users/locations/{$location->id}/qr");
+
+    $response->assertStatus(200)
+        ->assertHeader('Content-Type', 'image/png');
+});
+
+test('admin can access QR code from another tenant location', function () {
+    $otherOwner = User::factory()->create();
+    $otherOwner->assignRole(Role::findByName('administrator', 'api'));
+    $location = Location::factory()->create(['user_id' => $otherOwner->id]);
+
+    Passport::actingAs($this->admin, [], 'api');
+
+    $response = $this->get("/api/users/locations/{$location->id}/qr");
+
+    $response->assertStatus(200)
+        ->assertHeader('Content-Type', 'image/png');
+});
+
+test('supervisor cannot access QR code from another tenant location', function () {
+    $otherOwner = User::factory()->create();
+    $otherOwner->assignRole(Role::findByName('administrator', 'api'));
+    $location = Location::factory()->create(['user_id' => $otherOwner->id]);
+
+    Passport::actingAs($this->user, [], 'api');
+
+    $response = $this->get("/api/users/locations/{$location->id}/qr");
+
+    $response->assertStatus(403);
+});
+
+test('returns 404 when QR file does not exist', function () {
+    Storage::fake('public');
+
+    $location = Location::factory()->create(['user_id' => $this->admin->id]);
+    Storage::disk('public')->delete("qrs/{$location->uuid}.png");
+
+    Passport::actingAs($this->admin, [], 'api');
+
+    $response = $this->get("/api/users/locations/{$location->id}/qr");
+
+    $response->assertStatus(404);
 });

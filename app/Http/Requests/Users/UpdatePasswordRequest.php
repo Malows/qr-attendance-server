@@ -2,34 +2,12 @@
 
 namespace App\Http\Requests\Users;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Auth\UpdatePasswordRequest as BaseUpdatePasswordRequest;
 
-class UpdatePasswordRequest extends FormRequest
+class UpdatePasswordRequest extends BaseUpdatePasswordRequest
 {
-    public function authorize(): bool
+    protected function guardName(): string
     {
-        // User must be authenticated to update their password
-        return $this->user('api') !== null;
-    }
-
-    public function rules(): array
-    {
-        $user = $this->user('api');
-
-        return [
-            'current_password' => $user->force_password_change ? 'nullable' : 'required|string|current_password:api',
-            'new_password' => 'required|string|min:8|confirmed',
-        ];
-    }
-
-    public function messages(): array
-    {
-        return [
-            'current_password.required' => 'La contraseña actual es requerida.',
-            'current_password.current_password' => 'La contraseña actual es incorrecta.',
-            'new_password.required' => 'La nueva contraseña es requerida.',
-            'new_password.min' => 'La nueva contraseña debe tener al menos 8 caracteres.',
-            'new_password.confirmed' => 'La confirmación de la nueva contraseña no coincide.',
-        ];
+        return 'api';
     }
 }

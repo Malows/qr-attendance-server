@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Services\Users;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+class UpdateUserAction
+{
+    public function execute(User $user, array $data): User
+    {
+        $user->fill($data);
+
+        if (isset($data['password'])) {
+            $user->password = Hash::make($data['password']);
+        }
+
+        $user->save();
+
+        return $user->load('roles:id,name');
+    }
+}

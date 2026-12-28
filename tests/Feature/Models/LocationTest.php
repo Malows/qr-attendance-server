@@ -4,6 +4,8 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -21,6 +23,9 @@ test('location has fillable attributes', function () {
         'radius',
         'description',
         'is_active',
+        'uuid',
+        'qrcode_path',
+        'qrcode_url',
     ];
 
     $location = new Location;
@@ -177,7 +182,7 @@ test('location can have optional description', function () {
 test('location uses soft deletes trait', function () {
     $location = Location::factory()->create();
 
-    expect(in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, class_uses($location)))->toBeTrue();
+    expect(in_array(SoftDeletes::class, class_uses($location)))->toBeTrue();
 });
 
 test('location can be created with all fillable attributes', function () {
@@ -235,8 +240,8 @@ test('location employee relationship has timestamps', function () {
     $location->employees()->attach($employee->id);
 
     $pivot = $location->employees()->first()->pivot;
-    expect($pivot->created_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
-    expect($pivot->updated_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
+    expect($pivot->created_at)->toBeInstanceOf(Carbon::class);
+    expect($pivot->updated_at)->toBeInstanceOf(Carbon::class);
 });
 
 test('location employee relationship is bidirectional', function () {
@@ -296,4 +301,25 @@ test('location can assign and remove multiple employees', function () {
     $location->removeEmployees([$employee1->id, $employee3->id]);
     expect($location->fresh()->employees)->toHaveCount(1);
     expect($location->fresh()->employees->first()->id)->toBe($employee2->id);
+});
+
+test('location create is logged in activity log', function () {
+    $location = Location::factory()->create();
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => Location::class,
+        'subject_id' => $location->id,
+        'event' => 'created',
+    ]);
+});
+
+test('location update is logged in activity log', function () {
+    $location = Location::factory()->create();
+    $location->update(['name' => 'Updated Location']);
+
+    $this->assertDatabaseHas('activity_log', [
+        'subject_type' => Location::class,
+        'subject_id' => $location->id,
+        'event' => 'updated',
+    ]);
 });

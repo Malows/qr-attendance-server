@@ -8,16 +8,22 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class LocationObserver
 {
+    /**
+     * Generate the location QR code on creation.
+     *
+     * Note: QR generation runs synchronously for now. If demand grows,
+     * this could be moved to a queued job or event.
+     */
     public function created(Location $location): void
     {
-
         $qrCode = QrCode::size(300)->generate($location->uuid);
         $path = "qrs/{$location->uuid}.png";
 
         Storage::disk('public')->put($path, $qrCode);
 
-        $location->qrcode_path = $path;
-        $location->qrcode_url = url(Storage::url($path));
-        $location->save();
+        $location->updateQuietly([
+            'qrcode_path' => $path,
+            'qrcode_url' => url(Storage::url($path)),
+        ]);
     }
 }

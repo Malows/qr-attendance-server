@@ -9,104 +9,108 @@ use App\Http\Requests\Users\Roles\RevokePermissionsRequest;
 use App\Http\Requests\Users\Roles\RevokeRolesRequest;
 use App\Http\Requests\Users\Roles\SyncRolesRequest;
 use App\Http\Requests\Users\Roles\ViewRolesRequest;
+use App\Http\Resources\Permission\PermissionResource;
+use App\Http\Resources\Role\RoleResource;
+use App\Http\Resources\User\UserResource;
 use App\Models\User;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use App\Services\Roles\AssignRoleAction;
+use App\Services\Roles\GivePermissionAction;
+use App\Services\Roles\ListPermissionsAction;
+use App\Services\Roles\ListRolesAction;
+use App\Services\Roles\RemoveRoleAction;
+use App\Services\Roles\RevokePermissionAction;
+use App\Services\Roles\SyncRolesAction;
 
 class RoleController extends Controller
 {
     /**
      * Display a listing of all roles.
      */
-    public function index(ViewRolesRequest $request)
+    public function index(ViewRolesRequest $request, ListRolesAction $action)
     {
-        $roles = Role::with('permissions')->get();
-
-        return response()->json($roles);
+        return response()->json(RoleResource::collection($action->execute())->resolve());
     }
 
     /**
      * Display a listing of all permissions.
      */
-    public function permissions(ViewRolesRequest $request)
+    public function permissions(ViewRolesRequest $request, ListPermissionsAction $action)
     {
-        $permissions = Permission::all();
-
-        return response()->json($permissions);
+        return response()->json(PermissionResource::collection($action->execute())->resolve());
     }
 
     /**
      * Assign a role to a user.
      */
-    public function assignRole(AssignRolesRequest $request, User $user)
+    public function assignRole(AssignRolesRequest $request, User $user, AssignRoleAction $action)
     {
         $validated = $request->validated();
 
-        $user->assignRole($validated['role']);
+        $updatedUser = $action->execute($user, $validated['role']);
 
         return response()->json([
-            'message' => 'Role assigned successfully',
-            'user' => $user->load('roles', 'permissions'),
+            'message' => __('messages.responses.role_assigned'),
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 
     /**
      * Remove a role from a user.
      */
-    public function removeRole(RevokeRolesRequest $request, User $user)
+    public function removeRole(RevokeRolesRequest $request, User $user, RemoveRoleAction $action)
     {
         $validated = $request->validated();
 
-        $user->removeRole($validated['role']);
+        $updatedUser = $action->execute($user, $validated['role']);
 
         return response()->json([
-            'message' => 'Role removed successfully',
-            'user' => $user->load('roles', 'permissions'),
+            'message' => __('messages.responses.role_removed'),
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 
     /**
      * Sync roles for a user (replace all roles).
      */
-    public function syncRoles(SyncRolesRequest $request, User $user)
+    public function syncRoles(SyncRolesRequest $request, User $user, SyncRolesAction $action)
     {
         $validated = $request->validated();
 
-        $user->syncRoles($validated['roles']);
+        $updatedUser = $action->execute($user, $validated['roles']);
 
         return response()->json([
-            'message' => 'Roles synced successfully',
-            'user' => $user->load('roles', 'permissions'),
+            'message' => __('messages.responses.roles_synced'),
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 
     /**
      * Give a specific permission to a user.
      */
-    public function givePermission(AssignPermissionsRequest $request, User $user)
+    public function givePermission(AssignPermissionsRequest $request, User $user, GivePermissionAction $action)
     {
         $validated = $request->validated();
 
-        $user->givePermissionTo($validated['permission']);
+        $updatedUser = $action->execute($user, $validated['permission']);
 
         return response()->json([
-            'message' => 'Permission granted successfully',
-            'user' => $user->load('roles', 'permissions'),
+            'message' => __('messages.responses.permission_granted'),
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 
     /**
      * Revoke a specific permission from a user.
      */
-    public function revokePermission(RevokePermissionsRequest $request, User $user)
+    public function revokePermission(RevokePermissionsRequest $request, User $user, RevokePermissionAction $action)
     {
         $validated = $request->validated();
 
-        $user->revokePermissionTo($validated['permission']);
+        $updatedUser = $action->execute($user, $validated['permission']);
 
         return response()->json([
-            'message' => 'Permission revoked successfully',
-            'user' => $user->load('roles', 'permissions'),
+            'message' => __('messages.responses.permission_revoked'),
+            'user' => (new UserResource($updatedUser))->resolve(),
         ]);
     }
 }

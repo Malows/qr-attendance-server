@@ -2,93 +2,75 @@
 
 namespace App\Http\Controllers\Users;
 
+use App\DTOs\Attendances\CreateAttendanceData;
+use App\DTOs\Attendances\UpdateAttendanceData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\Attendances\IndexRequest;
 use App\Http\Requests\Users\Attendances\StoreRequest;
 use App\Http\Requests\Users\Attendances\UpdateRequest;
+use App\Http\Resources\Attendance\AttendanceResource;
 use App\Models\Attendance;
+use App\Services\Attendances\CreateAttendanceAction;
+use App\Services\Attendances\DeleteAttendanceAction;
+use App\Services\Attendances\ListUserAttendancesAction;
+use App\Services\Attendances\ShowAttendanceDetailsAction;
+use App\Services\Attendances\UpdateAttendanceAction;
 
 class AttendanceController extends Controller
 {
     /**
      * Display a listing of attendances.
      */
-    public function index(IndexRequest $request)
+    public function index(IndexRequest $request, ListUserAttendancesAction $action)
     {
-        $query = Attendance::query()
-            ->whereHas('employee', function ($q) use ($request) {
-                $q->where('user_id', $request->user()->id);
-            });
+        $attendances = $action->execute($request->user(), $request->validated());
 
-        // Filter by employee
-        if ($request->has('employee_id')) {
-            $query->where('employee_id', $request->input('employee_id'));
-        }
-
-        // Filter by location
-        if ($request->has('location_id')) {
-            $query->where('location_id', $request->input('location_id'));
-        }
-
-        // Filter by date range
-        if ($request->has('start_date')) {
-            $query->whereDate('check_in', '>=', $request->input('start_date'));
-        }
-
-        if ($request->has('end_date')) {
-            $query->whereDate('check_in', '<=', $request->input('end_date'));
-        }
-
-        $attendances = $query->with(['employee', 'location'])
-            ->orderBy('check_in', 'desc')
-            ->get();
-
-        return response()->json($attendances);
+        return response()->json(AttendanceResource::collection($attendances)->resolve());
     }
 
     /**
      * Store a newly created attendance.
      */
-    public function store(StoreRequest $request)
+    public function store(StoreRequest $request, CreateAttendanceAction $action)
     {
         $validated = $request->validated();
 
-        $attendance = Attendance::create($validated);
+        $attendance = $action->execute(CreateAttendanceData::fromArray($validated));
 
-        return response()->json($attendance->load(['employee', 'location']), 201);
+        return response()->json((new AttendanceResource($attendance))->resolve(), 201);
     }
 
     /**
      * Display the specified attendance.
      */
-    public function show(Attendance $attendance)
+    public function show(Attendance $attendance, ShowAttendanceDetailsAction $action)
     {
         $this->authorize('view', $attendance);
 
-        return response()->json($attendance->load(['employee', 'location']));
+        return response()->json((new AttendanceResource($action->execute($attendance)))->resolve());
     }
 
     /**
      * Update the specified attendance.
      */
-    public function update(UpdateRequest $request, Attendance $attendance)
+    public function update(UpdateRequest $request, Attendance $attendance, UpdateAttendanceAction $action)
     {
         $validated = $request->validated();
 
-        $attendance->update($validated);
+        $attendance = $action->execute($attendance, UpdateAttendanceData::fromArray($validated));
 
-        return response()->json($attendance->load(['employee', 'location']));
+        return response()->json((new AttendanceResource($attendance))->resolve());
     }
 
     /**
      * Remove the specified attendance.
      */
-    public function destroy(Attendance $attendance)
+    public function destroy(Attendance $attendance, DeleteAttendanceAction $action)
     {
         $this->authorize('delete', $attendance);
 
-        $attendance->delete();
+        $action->execute($attendance);
 
-        return response()->json(['message' => 'Attendance deleted successfully'], 200);
+        return response()->json(['message' => __('messages.responses.attendance_deleted')], 200);
     }
 }

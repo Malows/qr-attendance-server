@@ -88,4 +88,21 @@ return [
         'attendance_critical_exceeded' => 'Demasiadas operaciones críticas de asistencia. Intente nuevamente en :seconds segundos.',
         'attendance_general_exceeded' => 'Demasiadas consultas de asistencia. Intente nuevamente en :seconds segundos.',
     ],
+
+    // Endpoint response messages
+    'responses' => [
+        'user_logged_out' => 'Successfully logged out',
+        'token_refreshed' => 'Token refreshed successfully',
+        'password_updated' => 'Contraseña actualizada correctamente.',
+        'location_deleted' => 'Location deleted successfully',
+        'attendance_deleted' => 'Attendance deleted successfully',
+        'employee_deleted' => 'Employee deleted successfully',
+        'employee_password_reset' => 'Contraseña del empleado reseteada correctamente. El empleado deberá establecer una nueva contraseña en su próximo ingreso.',
+        'role_assigned' => 'Role assigned successfully',
+        'role_removed' => 'Role removed successfully',
+        'roles_synced' => 'Roles synced successfully',
+        'permission_granted' => 'Permission granted successfully',
+        'permission_revoked' => 'Permission revoked successfully',
+        'too_many_login_attempts' => 'Too many login attempts. Please try again later.',
+    ],
 ];

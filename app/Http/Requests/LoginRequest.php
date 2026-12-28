@@ -2,56 +2,20 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Auth\LoginRequest as BaseLoginRequest;
+use App\Http\Requests\Concerns\HasLocalizedValidation;
 
-class LoginRequest extends FormRequest
+class LoginRequest extends BaseLoginRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
+    use HasLocalizedValidation;
+
+    protected function validationKey(): string
     {
-        return true;
+        return 'auth_login';
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
-    public function rules(): array
+    protected function passwordRules(): string
     {
-        return [
-            'username' => 'required|string',
-            'password' => 'nullable|string|min:8',
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'username.required' => __('validation.required'),
-            'username.string' => __('validation.string'),
-            'password.string' => __('validation.string'),
-            'password.min' => __('validation.min.string'),
-        ];
-    }
-
-    /**
-     * Get custom attributes for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function attributes(): array
-    {
-        return [
-            'username' => __('attributes.email'), // Username can be email
-            'password' => __('attributes.password'),
-        ];
+        return 'nullable|string|min:8';
     }
 }

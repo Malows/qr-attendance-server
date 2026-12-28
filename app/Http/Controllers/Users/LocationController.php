@@ -6,68 +6,82 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\Locations\IndexRequest;
 use App\Http\Requests\Users\Locations\StoreRequest;
 use App\Http\Requests\Users\Locations\UpdateRequest;
+use App\Http\Resources\Location\LocationResource;
 use App\Models\Location;
+use App\Services\Locations\CreateLocationAction;
+use App\Services\Locations\DeleteLocationAction;
+use App\Services\Locations\ListUserLocationsAction;
+use App\Services\Locations\ShowLocationDetailsAction;
+use App\Services\Locations\ShowLocationQrAction;
+use App\Services\Locations\UpdateLocationAction;
 
 class LocationController extends Controller
 {
     /**
      * Display a listing of the user's locations.
      */
-    public function index(IndexRequest $request)
+    public function index(IndexRequest $request, ListUserLocationsAction $action)
     {
-        $locations = $request->user()
-            ->locations()
-            ->withCount('attendances')
-            ->get();
+        $locations = $action->execute($request->user());
 
-        return response()->json($locations);
+        return response()->json(LocationResource::collection($locations)->resolve());
     }
 
     /**
      * Store a newly created location.
      */
-    public function store(StoreRequest $request)
+    public function store(StoreRequest $request, CreateLocationAction $action)
     {
         $validated = $request->validated();
 
-        $location = $request->user()->locations()->create($validated);
+        $location = $action->execute($request->user(), $validated);
 
-        return response()->json($location, 201);
+        return response()->json((new LocationResource($location))->resolve(), 201);
     }
 
     /**
      * Display the specified location.
      */
-    public function show(Location $location)
+    public function show(Location $location, ShowLocationDetailsAction $action)
     {
         $this->authorize('view', $location);
 
-        $location->load('attendances');
+        $location = $action->execute($location);
 
-        return response()->json($location);
+        return response()->json((new LocationResource($location))->resolve());
     }
 
     /**
      * Update the specified location.
      */
-    public function update(UpdateRequest $request, Location $location)
+    public function update(UpdateRequest $request, Location $location, UpdateLocationAction $action)
     {
         $validated = $request->validated();
 
-        $location->update($validated);
+        $location = $action->execute($location, $validated);
 
-        return response()->json($location);
+        return response()->json((new LocationResource($location))->resolve());
     }
 
     /**
      * Remove the specified location.
      */
-    public function destroy(Location $location)
+    public function destroy(Location $location, DeleteLocationAction $action)
     {
         $this->authorize('delete', $location);
 
-        $location->delete();
+        $action->execute($location);
 
-        return response()->json(['message' => 'Location deleted successfully'], 200);
+        return response()->json(['message' => __('messages.responses.location_deleted')], 200);
+    }
+
+    /**
+     * Display the QR image for the specified location.
+     */
+    public function qr(Location $location, ShowLocationQrAction $action)
+    {
+        $this->authorize('view', $location);
+
+        return $action->execute($location);
     }
 }

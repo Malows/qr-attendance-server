@@ -2,10 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\Attendance;
+use App\Models\Employee;
+use App\Models\Location;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Attendance>
+ * @extends Factory<Attendance>
  */
 class AttendanceFactory extends Factory
 {
@@ -20,8 +23,8 @@ class AttendanceFactory extends Factory
         $checkOut = fake()->optional(0.8)->dateTimeBetween($checkIn, '+10 hours');
 
         return [
-            'employee_id' => \App\Models\Employee::factory(),
-            'location_id' => \App\Models\Location::factory(),
+            'employee_id' => Employee::factory(),
+            'location_id' => Location::factory(),
             'check_in' => $checkIn,
             'check_out' => $checkOut,
             'check_in_latitude' => fake()->latitude(),

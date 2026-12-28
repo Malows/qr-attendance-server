@@ -5,14 +5,14 @@ namespace App\Policies;
 use App\Models\Employee;
 use App\Models\User;
 
-class EmployeePolicy
+class EmployeePolicy extends BasePolicy
 {
     /**
      * Determine whether the user can view any models.
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view-employees', 'api');
+        return $this->hasPermission($user, 'view-employees');
     }
 
     /**
@@ -20,7 +20,7 @@ class EmployeePolicy
      */
     public function view(User $user, Employee $employee): bool
     {
-        return $user->hasPermissionTo('view-employees', 'api') && $user->id === $employee->user_id;
+        return $this->canAccessResource($user, 'view-employees', $employee->user_id);
     }
 
     /**
@@ -28,7 +28,7 @@ class EmployeePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create-employees', 'api');
+        return $this->hasPermission($user, 'create-employees');
     }
 
     /**
@@ -36,7 +36,7 @@ class EmployeePolicy
      */
     public function update(User $user, Employee $employee): bool
     {
-        return $user->hasPermissionTo('edit-employees', 'api') && $user->id === $employee->user_id;
+        return $this->canAccessResource($user, 'edit-employees', $employee->user_id);
     }
 
     /**
@@ -44,7 +44,7 @@ class EmployeePolicy
      */
     public function delete(User $user, Employee $employee): bool
     {
-        return $user->hasPermissionTo('delete-employees', 'api') && $user->id === $employee->user_id;
+        return $this->canAccessResource($user, 'delete-employees', $employee->user_id);
     }
 
     /**
@@ -52,7 +52,7 @@ class EmployeePolicy
      */
     public function restore(User $user, Employee $employee): bool
     {
-        return $user->hasPermissionTo('delete-employees', 'api') && $user->id === $employee->user_id;
+        return $this->canAccessResource($user, 'delete-employees', $employee->user_id);
     }
 
     /**
@@ -60,6 +60,6 @@ class EmployeePolicy
      */
     public function forceDelete(User $user, Employee $employee): bool
     {
-        return $user->hasPermissionTo('delete-employees', 'api') && $user->id === $employee->user_id;
+        return $this->canAccessResource($user, 'delete-employees', $employee->user_id);
     }
 }

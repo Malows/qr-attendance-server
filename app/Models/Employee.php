@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\VisibleToUser;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,10 +13,12 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\Bridge\Client;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Employee extends Authenticatable implements OAuthenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, LogsActivity, Notifiable, SoftDeletes, VisibleToUser;
 
     protected $fillable = [
         'user_id',
@@ -49,6 +52,27 @@ class Employee extends Authenticatable implements OAuthenticatable
         return $this->belongsTo(User::class);
     }
 
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'user_id',
+                'first_name',
+                'last_name',
+                'email',
+                'phone',
+                'employee_code',
+                'hire_date',
+                'position',
+                'notes',
+                'is_active',
+                'force_password_change',
+            ])
+            ->logOnlyDirty()
+            ->dontLogIfAttributesChangedOnly(['password', 'remember_token'])
+            ->dontLogEmptyChanges();
+    }
+
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
@@ -67,26 +91,15 @@ class Employee extends Authenticatable implements OAuthenticatable
     /**
      * Find the user instance for the given username.
      */
-    public function findForPassport(string $username, Client $client): Employee
+    public function findForPassport(string $username, Client $client): ?Employee
     {
         return $this->where('email', $username)->orWhere('employee_code', $username)->first();
     }
 
-    public function scopeVisible($query, $user)
-    {
-        if ($user->hasRole('administrator')) {
-            return $query;
-        }
-
-        if ($user->hasRole('manager')) {
-            return $query->where('user_id', $user->id);
-        }
-
-        return $query->whereRaw('1 = 0');
-    }
-
     /**
-     * Check if employee is assigned to a specific location
+     * Check if employee is assigned to a specific location.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function hasLocationAccess(Location $location): bool
     {
@@ -94,7 +107,9 @@ class Employee extends Authenticatable implements OAuthenticatable
     }
 
     /**
-     * Get active locations assigned to this employee
+     * Get active locations assigned to this employee.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function getActiveLocationsAttribute()
     {
@@ -102,7 +117,9 @@ class Employee extends Authenticatable implements OAuthenticatable
     }
 
     /**
-     * Assign employee to multiple locations
+     * Assign employee to multiple locations.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function assignToLocations(array $locationIds): void
     {
@@ -110,7 +127,9 @@ class Employee extends Authenticatable implements OAuthenticatable
     }
 
     /**
-     * Remove employee from multiple locations
+     * Remove employee from multiple locations.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function removeFromLocations(array $locationIds): void
     {

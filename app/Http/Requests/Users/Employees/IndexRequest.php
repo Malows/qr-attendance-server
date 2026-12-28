@@ -2,11 +2,20 @@
 
 namespace App\Http\Requests\Users\Employees;
 
+use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\Employee;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class IndexRequest extends FormRequest
 {
+    use HasLocalizedValidation;
+
+    protected function validationKey(): string
+    {
+        return 'users_employees_index';
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -18,40 +27,13 @@ class IndexRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
             'search' => 'nullable|string|max:255',
             'is_active' => 'nullable|boolean',
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'search.string' => 'El término de búsqueda debe ser texto.',
-            'search.max' => 'El término de búsqueda no puede exceder 255 caracteres.',
-            'is_active.boolean' => 'El estado activo debe ser verdadero o falso.',
-        ];
-    }
-
-    /**
-     * Get custom attributes for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function attributes(): array
-    {
-        return [
-            'search' => 'búsqueda',
-            'is_active' => 'estado activo',
         ];
     }
 }

@@ -2,42 +2,29 @@
 
 namespace App\Http\Requests\Users\Roles;
 
+use App\Http\Requests\Concerns\HasLocalizedValidation;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SyncRolesRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
+    use HasLocalizedValidation;
+
+    protected function validationKey(): string
     {
-        return $this->user()->hasRole('administrator');
+        return 'roles_sync';
     }
 
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
             'roles' => 'required|array',
             'roles.*' => 'string|exists:roles,name',
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'roles.required' => 'Los roles son requeridos.',
-            'roles.array' => 'Los roles deben ser un array.',
-            'roles.*.exists' => 'Uno o más de los roles seleccionados no existen.',
         ];
     }
 }
