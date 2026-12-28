@@ -7,21 +7,23 @@ use Illuminate\Database\Eloquent\Builder;
 
 trait VisibleToUser
 {
-    public function scopeVisible(Builder $query, User $user): Builder
+    public function scopeVisible(Builder $query, User $user, ?int $organizationUnitId = null): Builder
     {
         if ($user->isAdministrator()) {
+            if ($organizationUnitId !== null) {
+                return $query->where($this->qualifyColumn('organization_unit_id'), $organizationUnitId);
+            }
+
             return $query;
         }
 
-        if ($user->isManager()) {
-            return $this->applyManagerVisibility($query, $user);
+        if (($user->isManager() || $user->isSupervisor()) && $user->organization_unit_id !== null) {
+            return $query->where(
+                $this->qualifyColumn('organization_unit_id'),
+                $user->organization_unit_id
+            );
         }
 
         return $query->whereRaw('1 = 0');
-    }
-
-    protected function applyManagerVisibility(Builder $query, User $user): Builder
-    {
-        return $query->where($this->qualifyColumn('user_id'), $user->id);
     }
 }

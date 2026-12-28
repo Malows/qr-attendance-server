@@ -20,7 +20,7 @@ class EmployeePolicy extends BasePolicy
      */
     public function view(User $user, Employee $employee): bool
     {
-        return $this->canAccessResource($user, 'view-employees', $employee->user_id);
+        return $this->canAccessResource($user, 'view-employees', $employee->organization_unit_id);
     }
 
     /**
@@ -36,7 +36,7 @@ class EmployeePolicy extends BasePolicy
      */
     public function update(User $user, Employee $employee): bool
     {
-        return $this->canAccessResource($user, 'edit-employees', $employee->user_id);
+        return $this->canAccessResource($user, 'edit-employees', $employee->organization_unit_id);
     }
 
     /**
@@ -44,7 +44,7 @@ class EmployeePolicy extends BasePolicy
      */
     public function delete(User $user, Employee $employee): bool
     {
-        return $this->canAccessResource($user, 'delete-employees', $employee->user_id);
+        return $this->canAccessResource($user, 'delete-employees', $employee->organization_unit_id);
     }
 
     /**
@@ -52,7 +52,7 @@ class EmployeePolicy extends BasePolicy
      */
     public function restore(User $user, Employee $employee): bool
     {
-        return $this->canAccessResource($user, 'delete-employees', $employee->user_id);
+        return $user->isAdministrator();
     }
 
     /**
@@ -60,6 +60,6 @@ class EmployeePolicy extends BasePolicy
      */
     public function forceDelete(User $user, Employee $employee): bool
     {
-        return $this->canAccessResource($user, 'delete-employees', $employee->user_id);
+        return $user->isAdministrator();
     }
 }

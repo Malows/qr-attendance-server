@@ -20,7 +20,7 @@ class LocationPolicy extends BasePolicy
      */
     public function view(User $user, Location $location): bool
     {
-        return $this->canAccessResource($user, 'view-locations', $location->user_id);
+        return $this->canAccessResource($user, 'view-locations', $location->organization_unit_id);
     }
 
     /**
@@ -36,7 +36,7 @@ class LocationPolicy extends BasePolicy
      */
     public function update(User $user, Location $location): bool
     {
-        return $this->canAccessResource($user, 'edit-locations', $location->user_id);
+        return $this->canAccessResource($user, 'edit-locations', $location->organization_unit_id);
     }
 
     /**
@@ -44,7 +44,7 @@ class LocationPolicy extends BasePolicy
      */
     public function delete(User $user, Location $location): bool
     {
-        return $this->canAccessResource($user, 'delete-locations', $location->user_id);
+        return $this->canAccessResource($user, 'delete-locations', $location->organization_unit_id);
     }
 
     /**
@@ -52,7 +52,7 @@ class LocationPolicy extends BasePolicy
      */
     public function restore(User $user, Location $location): bool
     {
-        return $this->canAccessResource($user, 'delete-locations', $location->user_id);
+        return $user->isAdministrator();
     }
 
     /**
@@ -60,6 +60,6 @@ class LocationPolicy extends BasePolicy
      */
     public function forceDelete(User $user, Location $location): bool
     {
-        return $this->canAccessResource($user, 'delete-locations', $location->user_id);
+        return $user->isAdministrator();
     }
 }

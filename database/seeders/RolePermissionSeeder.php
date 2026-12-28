@@ -19,6 +19,12 @@ class RolePermissionSeeder extends Seeder
 
         // Create permissions
         $permissions = [
+            // Organization unit permissions
+            'view-organization-units',
+            'create-organization-units',
+            'edit-organization-units',
+            'delete-organization-units',
+
             // Location permissions
             'view-locations',
             'create-locations',
@@ -57,34 +63,26 @@ class RolePermissionSeeder extends Seeder
             'export-reports',
         ];
 
-        $existentPermissions = Permission::whereIn('name', $permissions)->pluck('name');
         foreach ($permissions as $permission) {
-            if ($existentPermissions->contains($permission)) {
-                continue; // Skip if permission already exists
-            }
-            Permission::create(['name' => $permission, 'guard_name' => 'api']);
+            Permission::firstOrCreate([
+                'name' => $permission,
+                'guard_name' => 'api',
+            ]);
         }
 
-        // Create roles and assign permissions
+        $allPermissions = Permission::where('guard_name', 'api')->pluck('name')->all();
 
-        // Administrator - Full access
-        if (Role::where('name', 'administrator')->exists()) {
-            $admin = Role::where('name', 'administrator')->first();
-            $admin->syncPermissions(Permission::all());
+        $administrator = Role::firstOrCreate([
+            'name' => 'administrator',
+            'guard_name' => 'api',
+        ]);
+        $administrator->syncPermissions($allPermissions);
 
-            return;
-        } else {
-            $admin = Role::create(['name' => 'administrator', 'guard_name' => 'api']);
-            $admin->givePermissionTo(Permission::all());
-        }
-
-        // Manager - Can manage locations, employees, and attendances
-        if (Role::where('name', 'manager')->exists()) {
-            $manager = Role::where('name', 'manager')->first();
-        } else {
-            $manager = Role::create(['name' => 'manager', 'guard_name' => 'api']);
-        }
-        $manager->givePermissionTo([
+        $manager = Role::firstOrCreate([
+            'name' => 'manager',
+            'guard_name' => 'api',
+        ]);
+        $manager->syncPermissions([
             'view-locations',
             'create-locations',
             'edit-locations',
@@ -103,13 +101,11 @@ class RolePermissionSeeder extends Seeder
             'export-reports',
         ]);
 
-        // Supervisor - Can view and manage attendances, limited employee access
-        if (Role::where('name', 'supervisor')->exists()) {
-            $supervisor = Role::where('name', 'supervisor')->first();
-        } else {
-            $supervisor = Role::create(['name' => 'supervisor', 'guard_name' => 'api']);
-        }
-        $supervisor->givePermissionTo([
+        $supervisor = Role::firstOrCreate([
+            'name' => 'supervisor',
+            'guard_name' => 'api',
+        ]);
+        $supervisor->syncPermissions([
             'view-locations',
             'view-employees',
             'view-attendances',
@@ -117,7 +113,8 @@ class RolePermissionSeeder extends Seeder
             'edit-attendances',
             'check-in-attendance',
             'check-out-attendance',
-            'view-reports',
         ]);
+
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
     }
 }

@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Employee;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,7 +20,10 @@ class EmployeeFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory(),
+            'organization_unit_id' => OrganizationUnit::factory(),
+            'user_id' => fn (array $attributes) => User::factory()->create([
+                'organization_unit_id' => $attributes['organization_unit_id'],
+            ])->id,
             'first_name' => fake()->firstName(),
             'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
