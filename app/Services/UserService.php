@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -10,10 +9,6 @@ use Spatie\Permission\Models\Role;
 
 class UserService
 {
-    public function __construct(
-        private EmployeeService $employeeService
-    ) {}
-
     /**
      * Create a new user with role assignment
      */
@@ -52,65 +47,6 @@ class UserService
     }
 
     /**
-     * Soft delete a user
-     */
-    public function deleteUser(User $user): void
-    {
-        $user->delete();
-    }
-
-    /**
-     * Restore a soft-deleted user
-     */
-    public function restoreUser(int $userId): User
-    {
-        $user = User::withTrashed()->findOrFail($userId);
-        $user->restore();
-
-        return $user;
-    }
-
-    /**
-     * Permanently delete a user
-     */
-    public function forceDeleteUser(int $userId): void
-    {
-        $user = User::withTrashed()->findOrFail($userId);
-        $user->forceDelete();
-    }
-
-    /**
-     * Create a new employee
-     */
-    public function createEmployee(User $user, array $data): Employee
-    {
-        return $this->employeeService->createEmployee($user, $data);
-    }
-
-    /**
-     * Update an employee
-     */
-    public function updateEmployee(Employee $employee, array $data): Employee
-    {
-        $employee->update($data);
-
-        return $employee;
-    }
-
-    /**
-     * Reset employee password
-     */
-    public function resetEmployeePassword(Employee $employee): Employee
-    {
-        $employee->update([
-            'password' => null,
-            'force_password_change' => true,
-        ]);
-
-        return $employee;
-    }
-
-    /**
      * Get users query with common filters
      */
     public function getUsersQuery(array $filters = [])
@@ -135,32 +71,6 @@ class UserService
         $sortBy = $filters['sort_by'] ?? 'created_at';
         $sortOrder = $filters['sort_order'] ?? 'desc';
         $query->orderBy($sortBy, $sortOrder);
-
-        return $query;
-    }
-
-    /**
-     * Get employees query with common filters
-     */
-    public function getEmployeesQuery(User $user, array $filters = [])
-    {
-        $query = Employee::query()->visible($user)->with(['locations']);
-
-        // Search functionality
-        if (! empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('employee_code', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter by active status
-        if (isset($filters['is_active'])) {
-            $query->where('is_active', (bool) $filters['is_active']);
-        }
 
         return $query;
     }

@@ -1,17 +1,18 @@
 <?php
 
-use App\Exceptions\Attendances\AlreadyCheckedInException;
-use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\DTOs\Attendances\CheckInData;
 use App\DTOs\Attendances\CheckOutData;
+use App\Exceptions\Attendances\AlreadyCheckedInException;
+use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Services\Attendances\CheckInAction;
 use App\Services\Attendances\CheckOutAction;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class, DatabaseMigrations::class);
+uses(TestCase::class, DatabaseMigrations::class);
 
 it('creates attendance and marks out-of-radius correctly on check-in', function () {
     $employee = Employee::factory()->create();

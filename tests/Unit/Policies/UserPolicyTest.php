@@ -5,8 +5,9 @@ use App\Policies\UserPolicy;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class, DatabaseMigrations::class);
+uses(TestCase::class, DatabaseMigrations::class);
 
 beforeEach(function () {
     $this->policy = new UserPolicy;

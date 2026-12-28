@@ -2,7 +2,6 @@
 
 namespace App\Services\Attendances;
 
-use App\Models\Attendance;
 use App\Models\User;
 use App\Services\Attendances\Queries\UserAttendancesQuery;
 use Illuminate\Database\Eloquent\Collection;

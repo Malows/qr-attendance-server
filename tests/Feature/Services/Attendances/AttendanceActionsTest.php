@@ -1,9 +1,9 @@
 <?php
 
-use App\Exceptions\Attendances\AlreadyCheckedInException;
-use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\DTOs\Attendances\CheckInData;
 use App\DTOs\Attendances\CheckOutData;
+use App\Exceptions\Attendances\AlreadyCheckedInException;
+use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;

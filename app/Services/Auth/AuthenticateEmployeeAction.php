@@ -89,10 +89,8 @@ class AuthenticateEmployeeAction
                 'message' => __('messages.login.success'),
             ];
         } catch (RequestException $e) {
-            $body = $e->response->json();
-
             throw ValidationException::withMessages([
-                'username' => [$body['message'] ?? __('messages.login.invalid_credentials')],
+                'username' => [$this->oAuthClient->errorMessage($e)],
             ]);
         }
     }

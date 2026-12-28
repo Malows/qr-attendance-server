@@ -3,8 +3,13 @@
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Passport\HasApiTokens;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Traits\HasRoles;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
@@ -95,7 +100,7 @@ test('user force_password_change is cast to boolean', function () {
 test('user email_verified_at is cast to datetime', function () {
     $user = User::factory()->create(['email_verified_at' => '2023-01-15 10:30:00']);
 
-    expect($user->email_verified_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
+    expect($user->email_verified_at)->toBeInstanceOf(Carbon::class);
 });
 
 test('user soft deletes work correctly', function () {
@@ -177,25 +182,25 @@ test('user email must be unique', function () {
 
     expect(function () {
         User::factory()->create(['email' => 'test@example.com']);
-    })->toThrow(\Illuminate\Database\QueryException::class);
+    })->toThrow(QueryException::class);
 });
 
 test('user uses api tokens trait', function () {
     $user = User::factory()->create();
 
-    expect(in_array(\Laravel\Passport\HasApiTokens::class, class_uses($user)))->toBeTrue();
+    expect(in_array(HasApiTokens::class, class_uses($user)))->toBeTrue();
 });
 
 test('user uses roles trait', function () {
     $user = User::factory()->create();
 
-    expect(in_array(\Spatie\Permission\Traits\HasRoles::class, class_uses($user)))->toBeTrue();
+    expect(in_array(HasRoles::class, class_uses($user)))->toBeTrue();
 });
 
 test('user uses soft deletes trait', function () {
     $user = User::factory()->create();
 
-    expect(in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, class_uses($user)))->toBeTrue();
+    expect(in_array(SoftDeletes::class, class_uses($user)))->toBeTrue();
 });
 
 test('user create is logged in activity log', function () {

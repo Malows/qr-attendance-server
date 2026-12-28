@@ -4,6 +4,4 @@ namespace App\Exceptions\Auth;
 
 use RuntimeException;
 
-class AuthenticatableNotPersistableException extends RuntimeException
-{
-}
+class AuthenticatableNotPersistableException extends RuntimeException {}

@@ -7,8 +7,9 @@ use App\Models\User;
 use App\Services\Attendances\ListEmployeeAttendancesAction;
 use App\Services\Attendances\ListUserAttendancesAction;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class, DatabaseMigrations::class);
+uses(TestCase::class, DatabaseMigrations::class);
 
 it('lists only attendances that belong to the given user tenant', function () {
     $owner = User::factory()->create();

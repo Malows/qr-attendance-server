@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -84,44 +83,5 @@ class EmployeeService
     public function getEmployeeWithDetails(Employee $employee): Employee
     {
         return $employee->load(['attendances', 'locations']);
-    }
-
-    /**
-     * Check if employee can be deleted (no active attendances, etc.)
-     */
-    public function canDeleteEmployee(Employee $employee): bool
-    {
-        // Check if employee has any open attendances
-        $hasOpenAttendance = $employee->attendances()
-            ->whereNull('check_out')
-            ->exists();
-
-        return ! $hasOpenAttendance;
-    }
-
-    /**
-     * Get employee statistics
-     */
-    public function getEmployeeStats(Employee $employee): array
-    {
-        $totalAttendances = $employee->attendances()->count();
-        $openAttendance = $employee->attendances()->whereNull('check_out')->first();
-        $totalHours = $employee->attendances()
-            ->whereNotNull('check_out')
-            ->get()
-            ->sum(function ($attendance) {
-                if (! $attendance instanceof Attendance) {
-                    return 0;
-                }
-
-                return $attendance->check_in->diffInHours($attendance->check_out);
-            });
-
-        return [
-            'total_attendances' => $totalAttendances,
-            'has_open_attendance' => $openAttendance !== null,
-            'total_hours_worked' => $totalHours,
-            'current_attendance' => $openAttendance,
-        ];
     }
 }

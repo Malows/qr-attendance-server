@@ -1,17 +1,18 @@
 <?php
 
-use App\Models\User;
 use App\DTOs\Auth\LoginData;
+use App\Models\User;
 use App\Services\Auth\AuthenticateUserAction;
 use App\Services\Auth\OAuthPasswordGrantClient;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use GuzzleHttp\Psr7\Response as Psr7Response;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class, DatabaseMigrations::class);
+uses(TestCase::class, DatabaseMigrations::class);
 
 beforeEach(function () {
     $this->artisan('passport:client', [
@@ -130,6 +131,6 @@ it('maps oauth request exception into validation error message', function () {
         $action->execute(new LoginData('oauth-fail@example.com', 'password123'));
         $this->fail('Expected ValidationException was not thrown.');
     } catch (ValidationException $exception) {
-        expect($exception->errors()['username'][0])->toBe(['message' => 'Invalid credentials']);
+        expect($exception->errors()['username'][0])->toBe('Invalid credentials');
     }
 });

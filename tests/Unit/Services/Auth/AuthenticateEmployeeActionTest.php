@@ -1,18 +1,19 @@
 <?php
 
+use App\DTOs\Auth\LoginData;
 use App\Models\Employee;
 use App\Models\User;
-use App\DTOs\Auth\LoginData;
 use App\Services\Auth\AuthenticateEmployeeAction;
 use App\Services\Auth\OAuthPasswordGrantClient;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use GuzzleHttp\Psr7\Response as Psr7Response;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class, DatabaseMigrations::class);
+uses(TestCase::class, DatabaseMigrations::class);
 
 beforeEach(function () {
     $this->artisan('passport:client', [

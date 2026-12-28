@@ -83,13 +83,13 @@ test('command shows correct translation coverage percentage', function () {
 test('command warns when translation coverage is low', function () {
     // Crear archivos con muchos strings hardcoded para simular baja cobertura
     $phpFileName = app_path('Http/Controllers/TestCoverageController.php');
-    $lines = ["<?php", "class TestController {", "public function index() {", "return response()->json(["];
+    $lines = ['<?php', 'class TestController {', 'public function index() {', 'return response()->json(['];
     for ($i = 0; $i < 250; $i++) {
         $lines[] = '"message'.$i.'" => "Hardcoded message number '.$i.' for translation coverage test",';
     }
-    $lines[] = "]);";
-    $lines[] = "}";
-    $lines[] = "}";
+    $lines[] = ']);';
+    $lines[] = '}';
+    $lines[] = '}';
     $phpContent = implode("\n", $lines);
     File::put($phpFileName, $phpContent);
 

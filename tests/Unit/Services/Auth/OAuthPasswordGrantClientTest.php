@@ -3,8 +3,9 @@
 use App\Services\Auth\OAuthPasswordGrantClient;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 it('posts to the configured endpoint and returns the json payload', function () {
     config(['services.passport.login_endpoint' => 'https://auth.test/oauth/token']);

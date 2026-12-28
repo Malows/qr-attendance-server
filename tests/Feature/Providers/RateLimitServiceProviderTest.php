@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -143,7 +144,7 @@ test('attendance general limiter logs and returns translated response', function
 test('rate limiters use user id when authenticated', function () {
     $limiter = RateLimiter::limiter('api');
 
-    $user = \App\Models\User::factory()->create();
+    $user = User::factory()->create();
     $request = request()->merge(['ip' => '127.0.0.1']);
     $request->setUserResolver(fn () => $user);
 
@@ -165,7 +166,18 @@ test('rate limiters fall back to ip when not authenticated', function () {
     // Key verification removed as it's internal to Laravel
 });
 
-test('login rate limiter uses email as key when provided', function () {
+test('login rate limiter uses normalized username as key when provided', function () {
+    $limiter = RateLimiter::limiter('login');
+
+    $request = request()->merge(['username' => 'User@Example.com', 'ip' => '127.0.0.1']);
+
+    $limit = $limiter($request);
+
+    expect($limit)->toBeInstanceOf(Limit::class);
+    expect($limit->key)->toBe('user@example.com');
+});
+
+test('login rate limiter falls back to email when username is missing', function () {
     $limiter = RateLimiter::limiter('login');
 
     $request = request()->merge(['email' => 'user@example.com', 'ip' => '127.0.0.1']);
@@ -176,13 +188,13 @@ test('login rate limiter uses email as key when provided', function () {
     expect($limit->key)->toBe('user@example.com');
 });
 
-test('login rate limiter falls back to ip when no email', function () {
+test('login rate limiter falls back to ip when no username or email', function () {
     $limiter = RateLimiter::limiter('login');
 
-    $request = request()->merge(['ip' => '10.0.0.1']);
+    $request = Request::create('/api/users/auth/login', 'POST', [], [], [], ['REMOTE_ADDR' => '10.0.0.1']);
 
     $limit = $limiter($request);
 
     expect($limit)->toBeInstanceOf(Limit::class);
-    // Key verification removed as it's internal to Laravel
+    expect($limit->key)->toBe('10.0.0.1');
 });

@@ -1,8 +1,8 @@
 <?php
 
+use App\Exceptions\Locations\QrCodeNotFoundException;
 use App\Models\Location;
 use App\Services\Locations\ShowLocationQrAction;
-use App\Exceptions\Locations\QrCodeNotFoundException;
 use Illuminate\Support\Facades\Storage;
 
 test('show location qr action returns png response when qr file exists', function () {

@@ -4,6 +4,7 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -14,7 +15,7 @@ test('attendance can be created with factory', function () {
     $attendance = Attendance::factory()->create();
 
     expect($attendance)->toBeInstanceOf(Attendance::class);
-    expect($attendance->check_in)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
+    expect($attendance->check_in)->toBeInstanceOf(Carbon::class);
     expect($attendance->employee_id)->toBeInt();
     expect($attendance->location_id)->toBeInt();
     expect($attendance->check_in_latitude)->toBeString(); // Decimal cast returns string
@@ -168,7 +169,7 @@ test('attendance can have null check_out for open attendance', function () {
         'check_out' => null,
     ]);
 
-    expect($attendance->check_in)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
+    expect($attendance->check_in)->toBeInstanceOf(Carbon::class);
     expect($attendance->check_out)->toBeNull();
 });
 
@@ -182,8 +183,8 @@ test('attendance can have notes', function () {
 test('attendance timestamps are automatically managed', function () {
     $attendance = Attendance::factory()->create();
 
-    expect($attendance->created_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
-    expect($attendance->updated_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
+    expect($attendance->created_at)->toBeInstanceOf(Carbon::class);
+    expect($attendance->updated_at)->toBeInstanceOf(Carbon::class);
 });
 
 test('attendance can be created with all fillable attributes', function () {

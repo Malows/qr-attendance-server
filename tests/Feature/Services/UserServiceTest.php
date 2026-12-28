@@ -1,8 +1,6 @@
 <?php
 
-use App\Models\Employee;
 use App\Models\User;
-use App\Services\EmployeeService;
 use App\Services\UserService;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -20,7 +18,7 @@ beforeEach(function () {
     // Assign permissions to roles
     $this->adminRole->givePermissionTo([$this->viewPermission, $this->createPermission]);
 
-    $this->service = new UserService(new EmployeeService);
+    $this->service = new UserService;
 });
 
 test('creates user with role assignment', function () {
@@ -79,77 +77,6 @@ test('updates user with password change', function () {
     expect($updatedUser->password)->not->toBe($oldPassword);
 });
 
-test('soft deletes user', function () {
-    $user = User::factory()->create();
-
-    $this->service->deleteUser($user);
-
-    expect($user->trashed())->toBeTrue();
-});
-
-test('restores soft deleted user', function () {
-    $user = User::factory()->create();
-    $user->delete();
-
-    $restoredUser = $this->service->restoreUser($user->id);
-
-    expect($restoredUser->trashed())->toBeFalse();
-});
-
-test('force deletes user', function () {
-    $user = User::factory()->create();
-    $userId = $user->id;
-    $user->delete();
-
-    $this->service->forceDeleteUser($userId);
-
-    expect(User::withTrashed()->find($userId))->toBeNull();
-});
-
-test('creates employee for user', function () {
-    $user = User::factory()->create();
-    $employeeData = [
-        'first_name' => 'John',
-        'last_name' => 'Doe',
-        'email' => 'john.doe@example.com',
-        'employee_code' => 'EMP001',
-    ];
-
-    $employee = $this->service->createEmployee($user, $employeeData);
-
-    expect($employee)->toBeInstanceOf(Employee::class);
-    expect($employee->first_name)->toBe('John');
-    expect($employee->last_name)->toBe('Doe');
-    expect($employee->user_id)->toBe($user->id);
-});
-
-test('updates employee', function () {
-    $user = User::factory()->create();
-    $employee = Employee::factory()->create(['user_id' => $user->id]);
-    $updateData = [
-        'first_name' => 'Jane',
-        'last_name' => 'Smith',
-    ];
-
-    $updatedEmployee = $this->service->updateEmployee($employee, $updateData);
-
-    expect($updatedEmployee->first_name)->toBe('Jane');
-    expect($updatedEmployee->last_name)->toBe('Smith');
-});
-
-test('resets employee password', function () {
-    $user = User::factory()->create();
-    $employee = Employee::factory()->create([
-        'user_id' => $user->id,
-        'password' => 'hashedpassword',
-    ]);
-
-    $resetEmployee = $this->service->resetEmployeePassword($employee);
-
-    expect($resetEmployee->password)->toBeNull();
-    expect($resetEmployee->force_password_change)->toBeTrue();
-});
-
 test('builds users query with search filter', function () {
     User::factory()->create(['name' => 'John Doe']);
     User::factory()->create(['name' => 'Jane Smith']);
@@ -173,38 +100,4 @@ test('builds users query with role filter', function () {
     $results = $query->get();
     expect($results)->toHaveCount(1);
     expect($results->first()->id)->toBe($user1->id);
-});
-
-test('builds employees query with search filter', function () {
-    $user = User::factory()->create();
-    $user->assignRole($this->managerRole);
-    Employee::factory()->create([
-        'user_id' => $user->id,
-        'first_name' => 'John',
-        'last_name' => 'Doe',
-    ]);
-    Employee::factory()->create([
-        'user_id' => $user->id,
-        'first_name' => 'Jane',
-        'last_name' => 'Smith',
-    ]);
-
-    $query = $this->service->getEmployeesQuery($user, ['search' => 'John']);
-
-    $results = $query->get();
-    expect($results)->toHaveCount(1);
-    expect($results->first()->first_name)->toBe('John');
-});
-
-test('builds employees query with active filter', function () {
-    $user = User::factory()->create();
-    $user->assignRole($this->managerRole);
-    Employee::factory()->create(['user_id' => $user->id, 'is_active' => true]);
-    Employee::factory()->create(['user_id' => $user->id, 'is_active' => false]);
-
-    $query = $this->service->getEmployeesQuery($user, ['is_active' => true]);
-
-    $results = $query->get();
-    expect($results)->toHaveCount(1);
-    expect($results->first()->is_active)->toBeTrue();
 });

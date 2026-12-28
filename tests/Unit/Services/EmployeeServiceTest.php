@@ -5,11 +5,11 @@ use App\Models\Employee;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\EmployeeService;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class, DatabaseMigrations::class);
+uses(TestCase::class, DatabaseMigrations::class);
 
 beforeEach(function () {
     $this->service = new EmployeeService;
@@ -110,85 +110,4 @@ it('loads employee details with relations', function () {
     expect($result->relationLoaded('locations'))->toBeTrue();
     expect($result->attendances)->toHaveCount(1);
     expect($result->locations)->toHaveCount(1);
-});
-
-it('determines whether an employee can be deleted', function () {
-    $employeeWithOpen = Employee::factory()->create();
-    Attendance::factory()->create([
-        'employee_id' => $employeeWithOpen->id,
-        'check_in' => now()->subHour(),
-        'check_out' => null,
-    ]);
-
-    $employeeClosed = Employee::factory()->create();
-    Attendance::factory()->create([
-        'employee_id' => $employeeClosed->id,
-        'check_in' => now()->subHours(3),
-        'check_out' => now()->subHour(),
-    ]);
-
-    expect($this->service->canDeleteEmployee($employeeWithOpen))->toBeFalse();
-    expect($this->service->canDeleteEmployee($employeeClosed))->toBeTrue();
-});
-
-it('returns employee stats with totals and current attendance', function () {
-    $employee = Employee::factory()->create();
-
-    $openAttendance = Attendance::factory()->create([
-        'employee_id' => $employee->id,
-        'check_in' => now()->subHours(2),
-        'check_out' => null,
-    ]);
-
-    Attendance::factory()->create([
-        'employee_id' => $employee->id,
-        'check_in' => now()->subHours(5),
-        'check_out' => now()->subHours(2),
-    ]);
-
-    Attendance::factory()->create([
-        'employee_id' => $employee->id,
-        'check_in' => now()->subHours(4),
-        'check_out' => now()->subHours(3),
-    ]);
-
-    $stats = $this->service->getEmployeeStats($employee);
-
-    expect($stats['total_attendances'])->toBe(3);
-    expect($stats['has_open_attendance'])->toBeTrue();
-    expect($stats['current_attendance']->id)->toBe($openAttendance->id);
-    expect($stats['total_hours_worked'])->toBe(4.0);
-});
-
-it('returns employee stats when attendance collection has non models', function () {
-    $attendance = new Attendance([
-        'check_in' => now()->subHours(2),
-        'check_out' => now(),
-    ]);
-
-    $relation = \Mockery::mock(HasMany::class);
-    $relation->shouldReceive('count')->andReturn(2);
-    $relation->shouldReceive('whereNull')->with('check_out')->andReturnSelf();
-    $relation->shouldReceive('whereNotNull')->with('check_out')->andReturnSelf();
-    $relation->shouldReceive('first')->andReturn(null);
-    $relation->shouldReceive('get')->andReturn(collect([$attendance, new stdClass]));
-
-    $employee = new class extends Employee
-    {
-        public HasMany $relation;
-
-        public function attendances(): HasMany
-        {
-            return $this->relation;
-        }
-    };
-
-    $employee->relation = $relation;
-
-    $stats = $this->service->getEmployeeStats($employee);
-
-    expect($stats['total_attendances'])->toBe(2);
-    expect($stats['has_open_attendance'])->toBeFalse();
-    expect($stats['current_attendance'])->toBeNull();
-    expect($stats['total_hours_worked'])->toBe(2.0);
 });

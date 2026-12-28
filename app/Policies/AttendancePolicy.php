@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\Attendance;
+use App\Models\Employee;
 use App\Models\User;
 
 class AttendancePolicy
@@ -20,7 +21,7 @@ class AttendancePolicy
      */
     public function view(User $user, Attendance $attendance): bool
     {
-        /** @var \App\Models\Employee $employee */
+        /** @var Employee $employee */
         $employee = $attendance->employee;
 
         $isAdmin = $user->hasRole('administrator', 'api');
@@ -42,7 +43,7 @@ class AttendancePolicy
      */
     public function update(User $user, Attendance $attendance): bool
     {
-        /** @var \App\Models\Employee $employee */
+        /** @var Employee $employee */
         $employee = $attendance->employee;
 
         $isAdmin = $user->hasRole('administrator', 'api');
@@ -56,7 +57,7 @@ class AttendancePolicy
      */
     public function delete(User $user, Attendance $attendance): bool
     {
-        /** @var \App\Models\Employee $employee */
+        /** @var Employee $employee */
         $employee = $attendance->employee;
 
         $isAdmin = $user->hasRole('administrator', 'api');

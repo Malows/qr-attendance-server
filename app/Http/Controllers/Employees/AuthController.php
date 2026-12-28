@@ -14,13 +14,10 @@ use App\Services\Auth\AuthenticateEmployeeAction;
 use App\Services\Auth\LogoutAction;
 use App\Services\Auth\RefreshAccessTokenAction;
 use App\Services\Auth\UpdatePasswordAction;
-use App\Traits\HasTranslatedResponses;
 use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
-    use HasTranslatedResponses;
-
     /**
      * Login employee with email and password
      * Employees authenticate separately from Users using employee guard

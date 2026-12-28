@@ -90,7 +90,7 @@ class Employee extends Authenticatable implements OAuthenticatable
     /**
      * Find the user instance for the given username.
      */
-    public function findForPassport(string $username, Client $client): Employee
+    public function findForPassport(string $username, Client $client): ?Employee
     {
         return $this->where('email', $username)->orWhere('employee_code', $username)->first();
     }

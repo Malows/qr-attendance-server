@@ -23,7 +23,7 @@ class RefreshAccessTokenAction
         $tokenResult = $data->authenticatable->createToken($data->tokenName);
 
         $refreshToken = $data->useTokenModelIdForRefreshToken
-            ? $tokenResult->token->id // @phpstan-ignore-line
+            ? $tokenResult->token->id
             : $tokenResult->accessTokenId;
 
         if (function_exists('activity') && app()->bound('config')) {

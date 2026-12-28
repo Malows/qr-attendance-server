@@ -12,6 +12,9 @@ class CreateLocationAction
      */
     public function execute(User $user, array $data): Location
     {
-        return $user->locations()->create($data);
+        /** @var Location $location */
+        $location = $user->locations()->create($data);
+
+        return $location;
     }
 }

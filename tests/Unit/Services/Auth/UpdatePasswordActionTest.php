@@ -6,8 +6,9 @@ use App\Models\User;
 use App\Services\Auth\UpdatePasswordAction;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class, DatabaseMigrations::class);
+uses(TestCase::class, DatabaseMigrations::class);
 
 it('updates password and clears force_password_change', function () {
     $user = User::factory()->create([
@@ -30,6 +31,7 @@ it('throws when authenticatable cannot be persisted', function () {
     $authenticatable = new class
     {
         public string $password = 'value';
+
         public bool $force_password_change = true;
     };
 

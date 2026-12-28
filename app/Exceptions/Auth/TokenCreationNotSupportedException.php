@@ -4,6 +4,4 @@ namespace App\Exceptions\Auth;
 
 use RuntimeException;
 
-class TokenCreationNotSupportedException extends RuntimeException
-{
-}
+class TokenCreationNotSupportedException extends RuntimeException {}

@@ -170,7 +170,7 @@ test('command assigns all permissions to created admin', function () {
 
 test('command reports error when admin creation fails', function () {
     User::creating(function () {
-        throw new \Exception('boom');
+        throw new Exception('boom');
     });
 
     $this->artisan('admin:create', [
