@@ -85,7 +85,9 @@ class Location extends Model
     }
 
     /**
-     * Check if employee is assigned to a specific location
+     * Check if employee is assigned to a specific location.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function hasEmployee(Employee $employee): bool
     {
@@ -93,7 +95,9 @@ class Location extends Model
     }
 
     /**
-     * Get active employees assigned to this location
+     * Get active employees assigned to this location.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function getActiveEmployeesAttribute()
     {
@@ -101,7 +105,9 @@ class Location extends Model
     }
 
     /**
-     * Assign multiple employees to this location
+     * Assign multiple employees to this location.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function assignEmployees(array $employeeIds): void
     {
@@ -109,36 +115,12 @@ class Location extends Model
     }
 
     /**
-     * Remove multiple employees from this location
+     * Remove multiple employees from this location.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function removeEmployees(array $employeeIds): void
     {
         $this->employees()->detach($employeeIds);
-    }
-
-    /**
-     * Check if coordinates are within the location's radius
-     */
-    public function isWithinRange(float $latitude, float $longitude): bool
-    {
-        // Haversine formula to calculate distance between two points on Earth
-        $earthRadius = 6371000; // Earth radius in meters
-
-        $latFrom = deg2rad((float) $this->latitude);
-        $lonFrom = deg2rad((float) $this->longitude);
-        $latTo = deg2rad($latitude);
-        $lonTo = deg2rad($longitude);
-
-        $latDelta = $latTo - $latFrom;
-        $lonDelta = $lonTo - $lonFrom;
-
-        $angle = 2 * asin(sqrt(
-            pow(sin($latDelta / 2), 2) +
-            cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
-        ));
-
-        $distance = $angle * $earthRadius;
-
-        return $distance <= $this->radius;
     }
 }

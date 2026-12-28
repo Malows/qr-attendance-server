@@ -2,14 +2,8 @@
 
 namespace App\DTOs\Attendances;
 
-class CheckInData
+class CheckInData extends AttendanceCoordinatesData
 {
-    public function __construct(
-        public readonly float $latitude,
-        public readonly float $longitude,
-        public readonly ?string $notes = null
-    ) {}
-
     /**
      * @param  array{latitude:numeric-string|float|int, longitude:numeric-string|float|int, notes?:string|null}  $data
      */

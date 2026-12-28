@@ -15,8 +15,9 @@ class LocationObserver
 
         Storage::disk('public')->put($path, $qrCode);
 
-        $location->qrcode_path = $path;
-        $location->qrcode_url = url(Storage::url($path));
-        $location->save();
+        $location->updateQuietly([
+            'qrcode_path' => $path,
+            'qrcode_url' => url(Storage::url($path)),
+        ]);
     }
 }

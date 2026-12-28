@@ -1,10 +1,6 @@
 <?php
 
-use App\Exceptions\Attendances\AlreadyCheckedInException;
-use App\Exceptions\Attendances\NoOpenAttendanceException;
-use App\Exceptions\Auth\AuthenticatableNotPersistableException;
-use App\Exceptions\Auth\TokenCreationNotSupportedException;
-use App\Exceptions\Locations\QrCodeNotFoundException;
+use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -12,8 +8,6 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Request;
-use Spatie\Permission\Exceptions\PermissionDoesNotExist;
-use Spatie\Permission\Exceptions\RoleDoesNotExist;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -43,74 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        $exceptions->render(function (AlreadyCheckedInException $exception, Request $request) {
-            if (! $request->is('api/*')) {
-                return null;
-            }
-
-            return response()->json([
-                'error' => $exception->getMessage(),
-                'attendance' => $exception->getOpenAttendance(),
-            ], 422);
-        });
-
-        $exceptions->render(function (NoOpenAttendanceException $exception, Request $request) {
-            if (! $request->is('api/*')) {
-                return null;
-            }
-
-            return response()->json([
-                'error' => $exception->getMessage(),
-            ], 422);
-        });
-
-        $exceptions->render(function (RoleDoesNotExist $exception, Request $request) {
-            if (! $request->is('api/*')) {
-                return null;
-            }
-
-            return response()->json([
-                'error' => $exception->getMessage(),
-            ], 422);
-        });
-
-        $exceptions->render(function (PermissionDoesNotExist $exception, Request $request) {
-            if (! $request->is('api/*')) {
-                return null;
-            }
-
-            return response()->json([
-                'error' => $exception->getMessage(),
-            ], 422);
-        });
-
-        $exceptions->render(function (TokenCreationNotSupportedException $exception, Request $request) {
-            if (! $request->is('api/*')) {
-                return null;
-            }
-
-            return response()->json([
-                'error' => $exception->getMessage(),
-            ], 422);
-        });
-
-        $exceptions->render(function (AuthenticatableNotPersistableException $exception, Request $request) {
-            if (! $request->is('api/*')) {
-                return null;
-            }
-
-            return response()->json([
-                'error' => $exception->getMessage(),
-            ], 422);
-        });
-
-        $exceptions->render(function (QrCodeNotFoundException $exception, Request $request) {
-            if (! $request->is('api/*')) {
-                return null;
-            }
-
-            return response()->json([
-                'error' => $exception->getMessage(),
-            ], 404);
+        $exceptions->render(function (Throwable $exception, Request $request) {
+            return (new ApiExceptionRenderer)->render($exception, $request);
         });
     })->create();
