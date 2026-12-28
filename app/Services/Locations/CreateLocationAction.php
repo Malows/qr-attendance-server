@@ -4,30 +4,23 @@ namespace App\Services\Locations;
 
 use App\Models\Location;
 use App\Models\User;
-use Illuminate\Validation\ValidationException;
+use App\Services\OrganizationUnits\ResolveOrganizationUnitForAssignment;
 
 class CreateLocationAction
 {
+    public function __construct(
+        private ResolveOrganizationUnitForAssignment $resolveOrganizationUnit
+    ) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
     public function execute(User $user, array $data): Location
     {
-        if ($user->isAdministrator()) {
-            if (empty($data['organization_unit_id'])) {
-                throw ValidationException::withMessages([
-                    'organization_unit_id' => ['The organization unit field is required.'],
-                ]);
-            }
-        } else {
-            if ($user->organization_unit_id === null) {
-                throw ValidationException::withMessages([
-                    'organization_unit_id' => ['The user must belong to an organization unit.'],
-                ]);
-            }
-
-            $data['organization_unit_id'] = $user->organization_unit_id;
-        }
+        $data['organization_unit_id'] = $this->resolveOrganizationUnit->execute(
+            $user,
+            $data['organization_unit_id'] ?? null
+        );
 
         /** @var Location $location */
         $location = $user->locations()->create($data);

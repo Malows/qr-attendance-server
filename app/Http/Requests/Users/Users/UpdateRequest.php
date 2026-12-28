@@ -65,7 +65,7 @@ class UpdateRequest extends FormRequest
 
             $user = $this->route('user');
             $role = $this->input('role') ?? ($user?->getRoleNames()->first() ?? 'supervisor');
-            $organizationUnitId = $this->has('organization_unit_id')
+            $organizationUnitId = array_key_exists('organization_unit_id', $this->all())
                 ? $this->input('organization_unit_id')
                 : $user?->organization_unit_id;
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Users\Attendances;
 
+use App\Domain\Attendances\AttendanceUnitCoherence;
 use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\Attendance;
 use App\Models\Employee;
@@ -90,12 +91,12 @@ class StoreRequest extends FormRequest
             $employee = Employee::find($this->input('employee_id'));
             $location = Location::find($this->input('location_id'));
 
-            if ($employee && $location
-                && (int) $employee->organization_unit_id !== (int) $location->organization_unit_id) {
-                $validator->errors()->add(
-                    'location_id',
-                    'The selected location must belong to the same organization unit as the employee.'
-                );
+            if ($employee && $location) {
+                $unitCoherence = app(AttendanceUnitCoherence::class);
+
+                if (! $unitCoherence->isCoherent($employee, $location)) {
+                    $validator->errors()->add('location_id', $unitCoherence->errorMessage());
+                }
             }
         });
     }

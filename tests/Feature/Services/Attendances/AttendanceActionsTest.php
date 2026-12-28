@@ -20,6 +20,7 @@ test('check in action creates attendance for employee and location', function ()
         'latitude' => 40.7128,
         'longitude' => -74.0060,
         'radius' => 100,
+        'is_active' => true,
     ]);
     $employee->locations()->attach($location->id);
 
@@ -40,7 +41,10 @@ test('check in action creates attendance for employee and location', function ()
 test('check in action throws exception when employee already has open attendance', function () {
     $organizationUnit = OrganizationUnit::factory()->create();
     $employee = Employee::factory()->create(['organization_unit_id' => $organizationUnit->id]);
-    $location = Location::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+    $location = Location::factory()->create([
+        'organization_unit_id' => $organizationUnit->id,
+        'is_active' => true,
+    ]);
     $employee->locations()->attach($location->id);
 
     $openAttendance = Attendance::factory()->create([

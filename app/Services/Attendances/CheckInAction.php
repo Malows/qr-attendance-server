@@ -2,27 +2,30 @@
 
 namespace App\Services\Attendances;
 
+use App\Domain\Attendances\AttendanceUnitCoherence;
 use App\Domain\Geo\GeofenceCalculator;
 use App\DTOs\Attendances\CheckInData;
 use App\Exceptions\Attendances\AlreadyCheckedInException;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Services\Audit\ActivityCauser;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
-use Spatie\Activitylog\Support\CauserResolver;
 
 class CheckInAction
 {
     public function __construct(
-        private GeofenceCalculator $geofence
+        private GeofenceCalculator $geofence,
+        private AttendanceUnitCoherence $unitCoherence,
+        private ActivityCauser $activityCauser
     ) {}
 
     public function execute(Employee $employee, Location $location, CheckInData $data): Attendance
     {
-        if ($employee->organization_unit_id === null
-            || (int) $employee->organization_unit_id !== (int) $location->organization_unit_id
-            || ! $location->is_active
+        $this->unitCoherence->assertCoherent($employee, $location);
+
+        if (! $location->is_active
             || ! $employee->hasLocationAccess($location)) {
             throw ValidationException::withMessages([
                 'location_id' => ['The selected location is not available for this employee.'],
@@ -45,7 +48,7 @@ class CheckInAction
             (int) $location->radius
         );
 
-        $attendance = app(CauserResolver::class)->withCauser(
+        $attendance = $this->activityCauser->execute(
             $employee,
             fn () => Attendance::create([
                 'employee_id' => $employee->id,

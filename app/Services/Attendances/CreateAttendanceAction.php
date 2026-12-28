@@ -2,17 +2,23 @@
 
 namespace App\Services\Attendances;
 
+use App\Domain\Attendances\AttendanceUnitCoherence;
 use App\DTOs\Attendances\CreateAttendanceData;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\Audit\ActivityCauser;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
-use Spatie\Activitylog\Support\CauserResolver;
 
 class CreateAttendanceAction
 {
+    public function __construct(
+        private AttendanceUnitCoherence $unitCoherence,
+        private ActivityCauser $activityCauser
+    ) {}
+
     public function execute(User $actor, CreateAttendanceData $data): Attendance
     {
         if (! $actor->can('create', Attendance::class)) {
@@ -34,11 +40,7 @@ class CreateAttendanceAction
             ]);
         }
 
-        if ((int) $employee->organization_unit_id !== (int) $location->organization_unit_id) {
-            throw ValidationException::withMessages([
-                'location_id' => ['The selected location must belong to the same organization unit as the employee.'],
-            ]);
-        }
+        $this->unitCoherence->assertCoherent($employee, $location);
 
         if (! $actor->isAdministrator()) {
             if ($actor->organization_unit_id === null
@@ -52,7 +54,7 @@ class CreateAttendanceAction
             'organization_unit_id' => $employee->organization_unit_id,
         ];
 
-        $attendance = app(CauserResolver::class)->withCauser(
+        $attendance = $this->activityCauser->execute(
             $actor,
             fn () => Attendance::create($attributes)
         );

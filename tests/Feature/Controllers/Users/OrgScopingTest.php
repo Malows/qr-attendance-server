@@ -306,6 +306,25 @@ test('admin can reassign user organization unit', function () {
     expect($this->managerA->fresh()->organization_unit_id)->toBe($this->unitB->id);
 });
 
+test('admin cannot leave a non-administrator user without organization unit on update', function () {
+    Passport::actingAs($this->admin, [], 'api');
+
+    $this->putJson("/api/users/users/{$this->managerA->id}", [
+        'organization_unit_id' => null,
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors(['organization_unit_id']);
+
+    expect($this->managerA->fresh()->organization_unit_id)->toBe($this->unitA->id);
+
+    $this->putJson("/api/users/users/{$this->managerA->id}", [
+        'role' => 'administrator',
+        'organization_unit_id' => null,
+    ])->assertStatus(200);
+
+    expect($this->managerA->fresh()->organization_unit_id)->toBeNull();
+    expect($this->managerA->fresh()->hasRole('administrator', 'api'))->toBeTrue();
+});
+
 test('admin can filter users by organization unit and trashed records', function () {
     Passport::actingAs($this->admin, [], 'api');
 

@@ -2,15 +2,15 @@
 
 namespace App\Http\Requests\Users\Employees;
 
+use App\Http\Requests\Concerns\AuthorizesOrganizationUnitAssignment;
 use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\Employee;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreRequest extends FormRequest
 {
-    use HasLocalizedValidation;
+    use AuthorizesOrganizationUnitAssignment, HasLocalizedValidation;
 
     protected function validationKey(): string
     {
@@ -22,25 +22,7 @@ class StoreRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $user = $this->user();
-
-        if (! $user->can('create', Employee::class)) {
-            return false;
-        }
-
-        if ($user->isAdministrator()) {
-            return true;
-        }
-
-        if ($user->organization_unit_id === null) {
-            return false;
-        }
-
-        $requestedUnitId = $this->input('organization_unit_id');
-
-        return $requestedUnitId === null
-            || $requestedUnitId === ''
-            || (int) $requestedUnitId === (int) $user->organization_unit_id;
+        return $this->authorizeOrganizationUnitAssignment(Employee::class);
     }
 
     /**
@@ -51,12 +33,7 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'organization_unit_id' => [
-                Rule::requiredIf(fn () => $this->user()?->isAdministrator() === true),
-                'nullable',
-                'integer',
-                Rule::exists('organization_units', 'id')->whereNull('deleted_at'),
-            ],
+            ...$this->organizationUnitAssignmentRules(),
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'email' => 'required|email|unique:employees,email',

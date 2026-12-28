@@ -23,7 +23,7 @@ it('creates updates and deletes employees', function () {
     $user = User::factory()->create();
     $organizationUnit = $user->organizationUnit;
 
-    $employee = (new CreateEmployeeAction)->execute($user, [
+    $employee = app(CreateEmployeeAction::class)->execute($user, [
         'first_name' => 'John',
         'last_name' => 'Doe',
         'email' => 'john.doe@example.com',

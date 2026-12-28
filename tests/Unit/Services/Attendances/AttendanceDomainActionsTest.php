@@ -23,6 +23,7 @@ it('creates attendance and marks out-of-radius correctly on check-in', function 
         'latitude' => 40.7128,
         'longitude' => -74.0060,
         'radius' => 100,
+        'is_active' => true,
     ]);
     $employee->locations()->attach($location->id);
 
@@ -42,7 +43,10 @@ it('creates attendance and marks out-of-radius correctly on check-in', function 
 it('throws AlreadyCheckedInException with open attendance details', function () {
     $organizationUnit = OrganizationUnit::factory()->create();
     $employee = Employee::factory()->create(['organization_unit_id' => $organizationUnit->id]);
-    $location = Location::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+    $location = Location::factory()->create([
+        'organization_unit_id' => $organizationUnit->id,
+        'is_active' => true,
+    ]);
     $employee->locations()->attach($location->id);
 
     $openAttendance = Attendance::factory()->create([
