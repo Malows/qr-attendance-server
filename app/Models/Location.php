@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\VisibleToUser;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Location extends Model
 {
-    use HasFactory, LogsActivity, SoftDeletes;
+    use HasFactory, LogsActivity, SoftDeletes, VisibleToUser;
 
     protected $fillable = [
         'user_id',
@@ -81,19 +82,6 @@ class Location extends Model
     public function employees(): BelongsToMany
     {
         return $this->belongsToMany(Employee::class)->withTimestamps();
-    }
-
-    public function scopeVisible($query, $user)
-    {
-        if ($user->hasRole('administrator')) {
-            return $query;
-        }
-
-        if ($user->hasRole('manager')) {
-            return $query->where('user_id', $user->id);
-        }
-
-        return $query->whereRaw('1 = 0');
     }
 
     /**

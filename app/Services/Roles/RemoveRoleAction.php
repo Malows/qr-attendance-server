@@ -3,15 +3,20 @@
 namespace App\Services\Roles;
 
 use App\Models\User;
+use App\Services\Audit\ActivityLogger;
 
 class RemoveRoleAction
 {
     public function __construct(
-        private UserRolePermissionService $service
+        private ActivityLogger $activityLogger
     ) {}
 
     public function execute(User $user, string $role): User
     {
-        return $this->service->removeRole($user, $role);
+        $user->removeRole($role);
+
+        $this->activityLogger->log('role.removed', $user, ['role' => $role]);
+
+        return $user->load('roles', 'permissions');
     }
 }

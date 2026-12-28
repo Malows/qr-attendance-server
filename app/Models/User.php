@@ -55,6 +55,16 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->hasMany(Employee::class);
     }
 
+    public function isAdministrator(): bool
+    {
+        return $this->hasRole('administrator', 'api');
+    }
+
+    public function isManager(): bool
+    {
+        return $this->hasRole('manager', 'api');
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

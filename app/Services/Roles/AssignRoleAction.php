@@ -3,15 +3,20 @@
 namespace App\Services\Roles;
 
 use App\Models\User;
+use App\Services\Audit\ActivityLogger;
 
 class AssignRoleAction
 {
     public function __construct(
-        private UserRolePermissionService $service
+        private ActivityLogger $activityLogger
     ) {}
 
     public function execute(User $user, string $role): User
     {
-        return $this->service->assignRole($user, $role);
+        $user->assignRole($role);
+
+        $this->activityLogger->log('role.assigned', $user, ['role' => $role]);
+
+        return $user->load('roles', 'permissions');
     }
 }

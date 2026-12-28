@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\VisibleToUser;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +12,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Attendance extends Model
 {
-    use HasFactory, LogsActivity;
+    use HasFactory, LogsActivity, VisibleToUser;
 
     protected $fillable = [
         'employee_id',
@@ -73,18 +75,10 @@ class Attendance extends Model
         return $this->check_in->diffInHours($this->check_out, true);
     }
 
-    public function scopeVisible($query, $user)
+    protected function applyManagerVisibility(Builder $query, User $user): Builder
     {
-        if ($user->hasRole('administrator')) {
-            return $query;
-        }
-
-        if ($user->hasRole('manager')) {
-            return $query->whereHas('employee', function ($q) use ($user) {
-                $q->where('user_id', $user->id);
-            });
-        }
-
-        return $query->whereRaw('1 = 0');
+        return $query->whereHas('employee', function (Builder $employeeQuery) use ($user): void {
+            $employeeQuery->where('user_id', $user->id);
+        });
     }
 }

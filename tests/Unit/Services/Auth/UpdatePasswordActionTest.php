@@ -3,6 +3,7 @@
 use App\DTOs\Auth\UpdatePasswordData;
 use App\Exceptions\Auth\AuthenticatableNotPersistableException;
 use App\Models\User;
+use App\Services\Audit\ActivityLogger;
 use App\Services\Auth\UpdatePasswordAction;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Hash;
@@ -16,7 +17,7 @@ it('updates password and clears force_password_change', function () {
         'force_password_change' => true,
     ]);
 
-    $action = new UpdatePasswordAction;
+    $action = new UpdatePasswordAction(new ActivityLogger);
     $action->execute(new UpdatePasswordData($user, 'new-password'));
 
     $user->refresh();
@@ -26,7 +27,7 @@ it('updates password and clears force_password_change', function () {
 });
 
 it('throws when authenticatable cannot be persisted', function () {
-    $action = new UpdatePasswordAction;
+    $action = new UpdatePasswordAction(new ActivityLogger);
 
     $authenticatable = new class
     {

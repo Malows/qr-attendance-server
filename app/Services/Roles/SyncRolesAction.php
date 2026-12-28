@@ -3,11 +3,12 @@
 namespace App\Services\Roles;
 
 use App\Models\User;
+use App\Services\Audit\ActivityLogger;
 
 class SyncRolesAction
 {
     public function __construct(
-        private UserRolePermissionService $service
+        private ActivityLogger $activityLogger
     ) {}
 
     /**
@@ -15,6 +16,10 @@ class SyncRolesAction
      */
     public function execute(User $user, array $roles): User
     {
-        return $this->service->syncRoles($user, $roles);
+        $user->syncRoles($roles);
+
+        $this->activityLogger->log('roles.synced', $user, ['roles' => $roles]);
+
+        return $user->load('roles', 'permissions');
     }
 }

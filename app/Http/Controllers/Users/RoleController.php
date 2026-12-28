@@ -10,37 +10,30 @@ use App\Http\Requests\Users\Roles\RevokeRolesRequest;
 use App\Http\Requests\Users\Roles\SyncRolesRequest;
 use App\Http\Requests\Users\Roles\ViewRolesRequest;
 use App\Models\User;
-use App\Services\RoleCatalogService;
 use App\Services\Roles\AssignRoleAction;
 use App\Services\Roles\GivePermissionAction;
+use App\Services\Roles\ListPermissionsAction;
+use App\Services\Roles\ListRolesAction;
 use App\Services\Roles\RemoveRoleAction;
 use App\Services\Roles\RevokePermissionAction;
 use App\Services\Roles\SyncRolesAction;
 
 class RoleController extends Controller
 {
-    public function __construct(
-        private RoleCatalogService $roleCatalogService
-    ) {}
-
     /**
      * Display a listing of all roles.
      */
-    public function index(ViewRolesRequest $request)
+    public function index(ViewRolesRequest $request, ListRolesAction $action)
     {
-        $roles = $this->roleCatalogService->getRoles();
-
-        return response()->json($roles);
+        return response()->json($action->execute());
     }
 
     /**
      * Display a listing of all permissions.
      */
-    public function permissions(ViewRolesRequest $request)
+    public function permissions(ViewRolesRequest $request, ListPermissionsAction $action)
     {
-        $permissions = $this->roleCatalogService->getPermissions();
-
-        return response()->json($permissions);
+        return response()->json($action->execute());
     }
 
     /**

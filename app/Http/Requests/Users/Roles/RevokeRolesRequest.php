@@ -8,14 +8,6 @@ use Illuminate\Foundation\Http\FormRequest;
 class RevokeRolesRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return $this->user()->hasPermissionTo('revoke-roles');
-    }
-
-    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>

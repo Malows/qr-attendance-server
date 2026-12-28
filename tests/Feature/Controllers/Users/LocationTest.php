@@ -172,12 +172,25 @@ test('admin can access location QR code', function () {
         ->assertHeader('Content-Type', 'image/png');
 });
 
-test('user cannot access QR code from another tenant location', function () {
+test('admin can access QR code from another tenant location', function () {
     $otherOwner = User::factory()->create();
     $otherOwner->assignRole(Role::findByName('administrator', 'api'));
     $location = Location::factory()->create(['user_id' => $otherOwner->id]);
 
     Passport::actingAs($this->admin, [], 'api');
+
+    $response = $this->get("/api/users/locations/{$location->id}/qr");
+
+    $response->assertStatus(200)
+        ->assertHeader('Content-Type', 'image/png');
+});
+
+test('supervisor cannot access QR code from another tenant location', function () {
+    $otherOwner = User::factory()->create();
+    $otherOwner->assignRole(Role::findByName('administrator', 'api'));
+    $location = Location::factory()->create(['user_id' => $otherOwner->id]);
+
+    Passport::actingAs($this->user, [], 'api');
 
     $response = $this->get("/api/users/locations/{$location->id}/qr");
 

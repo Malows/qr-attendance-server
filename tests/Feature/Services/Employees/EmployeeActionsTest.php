@@ -4,16 +4,16 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\User;
-use App\Services\EmployeeService;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use App\Services\Employees\CreateEmployeeAction;
+use App\Services\Employees\DeleteEmployeeAction;
+use App\Services\Employees\ListEmployeesAction;
+use App\Services\Employees\Queries\EmployeesQuery;
+use App\Services\Employees\ResetEmployeePasswordAction;
+use App\Services\Employees\ShowEmployeeDetailsAction;
+use App\Services\Employees\UpdateEmployeeAction;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
-
-uses(TestCase::class, DatabaseMigrations::class);
 
 beforeEach(function () {
-    $this->service = new EmployeeService;
-
     $this->adminRole = Role::create(['name' => 'administrator', 'guard_name' => 'api']);
     $this->managerRole = Role::create(['name' => 'manager', 'guard_name' => 'api']);
 });
@@ -21,7 +21,7 @@ beforeEach(function () {
 it('creates updates and deletes employees', function () {
     $user = User::factory()->create();
 
-    $employee = $this->service->createEmployee($user, [
+    $employee = (new CreateEmployeeAction)->execute($user, [
         'first_name' => 'John',
         'last_name' => 'Doe',
         'email' => 'john.doe@example.com',
@@ -30,13 +30,13 @@ it('creates updates and deletes employees', function () {
 
     expect($employee->user_id)->toBe($user->id);
 
-    $updated = $this->service->updateEmployee($employee, [
+    $updated = (new UpdateEmployeeAction)->execute($employee, [
         'first_name' => 'Jane',
     ]);
 
     expect($updated->first_name)->toBe('Jane');
 
-    $this->service->deleteEmployee($employee);
+    (new DeleteEmployeeAction)->execute($employee);
 
     expect($employee->trashed())->toBeTrue();
 });
@@ -47,13 +47,13 @@ it('resets employee password and forces change', function () {
         'force_password_change' => false,
     ]);
 
-    $updated = $this->service->resetEmployeePassword($employee);
+    $updated = (new ResetEmployeePasswordAction)->execute($employee);
 
     expect($updated->password)->toBeNull();
     expect($updated->force_password_change)->toBeTrue();
 });
 
-it('builds employees query with visibility and filters', function () {
+it('lists employees with visibility and filters', function () {
     $admin = User::factory()->create();
     $admin->assignRole($this->adminRole);
 
@@ -75,18 +75,20 @@ it('builds employees query with visibility and filters', function () {
         'is_active' => false,
     ]);
 
-    $adminResults = $this->service->getEmployeesQuery($admin)->get();
+    $action = new ListEmployeesAction(new EmployeesQuery);
+
+    $adminResults = $action->execute($admin);
     expect($adminResults)->toHaveCount(2);
 
-    $managerResults = $this->service->getEmployeesQuery($manager)->get();
+    $managerResults = $action->execute($manager);
     expect($managerResults)->toHaveCount(1);
     expect($managerResults->first()->id)->toBe($visible->id);
 
-    $searchResults = $this->service->getEmployeesQuery($manager, ['search' => 'EMP-ABC'])->get();
+    $searchResults = $action->execute($manager, ['search' => 'EMP-ABC']);
     expect($searchResults)->toHaveCount(1);
     expect($searchResults->first()->id)->toBe($visible->id);
 
-    $inactiveResults = $this->service->getEmployeesQuery($admin, ['is_active' => '0'])->get();
+    $inactiveResults = $action->execute($admin, ['is_active' => '0']);
     expect($inactiveResults)->toHaveCount(1);
     expect($inactiveResults->first()->employee_code)->toBe('EMP-OTHER');
 });
@@ -104,7 +106,7 @@ it('loads employee details with relations', function () {
         'check_out' => now()->subHour(),
     ]);
 
-    $result = $this->service->getEmployeeWithDetails($employee);
+    $result = (new ShowEmployeeDetailsAction)->execute($employee);
 
     expect($result->relationLoaded('attendances'))->toBeTrue();
     expect($result->relationLoaded('locations'))->toBeTrue();

@@ -4,9 +4,14 @@ namespace App\Services\Auth;
 
 use App\DTOs\Auth\RefreshTokenData;
 use App\Exceptions\Auth\TokenCreationNotSupportedException;
+use App\Services\Audit\ActivityLogger;
 
 class RefreshAccessTokenAction
 {
+    public function __construct(
+        private ActivityLogger $activityLogger
+    ) {}
+
     /**
      * @return array{access_token:string, refresh_token:int|string, token_type:string, expires_in:int}
      */
@@ -26,14 +31,9 @@ class RefreshAccessTokenAction
             ? $tokenResult->token->id
             : $tokenResult->accessTokenId;
 
-        if (function_exists('activity') && app()->bound('config')) {
-            activity()
-                ->performedOn($data->authenticatable)
-                ->withProperties([
-                    'token_name' => $data->tokenName,
-                ])
-                ->log('token.refreshed');
-        }
+        $this->activityLogger->log('token.refreshed', $data->authenticatable, [
+            'token_name' => $data->tokenName,
+        ]);
 
         return [
             'access_token' => $tokenResult->accessToken,

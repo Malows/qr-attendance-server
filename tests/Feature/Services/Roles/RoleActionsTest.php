@@ -1,7 +1,12 @@
 <?php
 
 use App\Models\User;
-use App\Services\Roles\UserRolePermissionService;
+use App\Services\Audit\ActivityLogger;
+use App\Services\Roles\AssignRoleAction;
+use App\Services\Roles\GivePermissionAction;
+use App\Services\Roles\RemoveRoleAction;
+use App\Services\Roles\RevokePermissionAction;
+use App\Services\Roles\SyncRolesAction;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -11,14 +16,12 @@ beforeEach(function () {
     $this->supervisorRole = Role::create(['name' => 'supervisor', 'guard_name' => 'api']);
 
     $this->viewPermission = Permission::create(['name' => 'view-users', 'guard_name' => 'api']);
-
-    $this->service = new UserRolePermissionService;
 });
 
 test('assigns role to user', function () {
     $user = User::factory()->create();
 
-    $updatedUser = $this->service->assignRole($user, 'manager');
+    $updatedUser = (new AssignRoleAction(new ActivityLogger))->execute($user, 'manager');
 
     expect($updatedUser->hasRole('manager'))->toBeTrue();
 });
@@ -27,7 +30,7 @@ test('removes role from user', function () {
     $user = User::factory()->create();
     $user->assignRole($this->managerRole);
 
-    $updatedUser = $this->service->removeRole($user, 'manager');
+    $updatedUser = (new RemoveRoleAction(new ActivityLogger))->execute($user, 'manager');
 
     expect($updatedUser->hasRole('manager', 'api'))->toBeFalse();
 });
@@ -36,7 +39,7 @@ test('syncs roles for user', function () {
     $user = User::factory()->create();
     $user->assignRole($this->supervisorRole);
 
-    $updatedUser = $this->service->syncRoles($user, ['manager', 'supervisor']);
+    $updatedUser = (new SyncRolesAction(new ActivityLogger))->execute($user, ['manager', 'supervisor']);
 
     expect($updatedUser->hasRole('manager'))->toBeTrue();
     expect($updatedUser->hasRole('supervisor', 'api'))->toBeTrue();
@@ -45,7 +48,7 @@ test('syncs roles for user', function () {
 test('gives permission to user', function () {
     $user = User::factory()->create();
 
-    $updatedUser = $this->service->givePermission($user, 'view-users');
+    $updatedUser = (new GivePermissionAction(new ActivityLogger))->execute($user, 'view-users');
 
     expect($updatedUser->hasPermissionTo('view-users'))->toBeTrue();
 });
@@ -54,7 +57,7 @@ test('revokes permission from user', function () {
     $user = User::factory()->create();
     $user->givePermissionTo($this->viewPermission);
 
-    $updatedUser = $this->service->revokePermission($user, 'view-users');
+    $updatedUser = (new RevokePermissionAction(new ActivityLogger))->execute($user, 'view-users');
 
     expect($updatedUser->hasPermissionTo('view-users', 'api'))->toBeFalse();
 });

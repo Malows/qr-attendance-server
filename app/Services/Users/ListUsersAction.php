@@ -2,17 +2,17 @@
 
 namespace App\Services\Users;
 
-use App\Services\UserService;
+use App\Services\Users\Queries\UserQuery;
 use Illuminate\Database\Eloquent\Collection;
 
 class ListUsersAction
 {
     public function __construct(
-        private UserService $userService
+        private UserQuery $query
     ) {}
 
     public function execute(array $filters): Collection
     {
-        return $this->userService->getUsersQuery($filters)->get();
+        return $this->query->build($filters)->get();
     }
 }

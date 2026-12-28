@@ -6,14 +6,14 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\User;
 
-class AttendancePolicy
+class AttendancePolicy extends BasePolicy
 {
     /**
      * Determine whether the user can view any models.
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view-attendances', 'api');
+        return $this->hasPermission($user, 'view-attendances');
     }
 
     /**
@@ -21,13 +21,7 @@ class AttendancePolicy
      */
     public function view(User $user, Attendance $attendance): bool
     {
-        /** @var Employee $employee */
-        $employee = $attendance->employee;
-
-        $isAdmin = $user->hasRole('administrator', 'api');
-        $isOwner = $user->id === $employee->user_id;
-
-        return $user->hasPermissionTo('view-attendances', 'api') && ($isOwner || $isAdmin);
+        return $this->canAccessResource($user, 'view-attendances', $this->ownerId($attendance));
     }
 
     /**
@@ -35,7 +29,7 @@ class AttendancePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create-attendances', 'api');
+        return $this->hasPermission($user, 'create-attendances');
     }
 
     /**
@@ -43,13 +37,7 @@ class AttendancePolicy
      */
     public function update(User $user, Attendance $attendance): bool
     {
-        /** @var Employee $employee */
-        $employee = $attendance->employee;
-
-        $isAdmin = $user->hasRole('administrator', 'api');
-        $isOwner = $user->id === $employee->user_id;
-
-        return $user->hasPermissionTo('edit-attendances', 'api') && ($isOwner || $isAdmin);
+        return $this->canAccessResource($user, 'edit-attendances', $this->ownerId($attendance));
     }
 
     /**
@@ -57,13 +45,7 @@ class AttendancePolicy
      */
     public function delete(User $user, Attendance $attendance): bool
     {
-        /** @var Employee $employee */
-        $employee = $attendance->employee;
-
-        $isAdmin = $user->hasRole('administrator', 'api');
-        $isOwner = $user->id === $employee->user_id;
-
-        return $user->hasPermissionTo('delete-attendances', 'api') && ($isOwner || $isAdmin);
+        return $this->canAccessResource($user, 'delete-attendances', $this->ownerId($attendance));
     }
 
     /**
@@ -71,7 +53,7 @@ class AttendancePolicy
      */
     public function restore(User $user, Attendance $attendance): bool
     {
-        return $user->hasPermissionTo('delete-attendances', 'api') && $user->hasRole('administrator', 'api');
+        return $user->isAdministrator();
     }
 
     /**
@@ -79,6 +61,14 @@ class AttendancePolicy
      */
     public function forceDelete(User $user, Attendance $attendance): bool
     {
-        return $user->hasPermissionTo('delete-attendances', 'api') && $user->hasRole('administrator', 'api');
+        return $user->isAdministrator();
+    }
+
+    private function ownerId(Attendance $attendance): int
+    {
+        /** @var Employee $employee */
+        $employee = $attendance->employee;
+
+        return $employee->user_id;
     }
 }

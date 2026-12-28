@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\VisibleToUser;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -17,7 +18,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Employee extends Authenticatable implements OAuthenticatable
 {
-    use HasApiTokens, HasFactory, LogsActivity, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, LogsActivity, Notifiable, SoftDeletes, VisibleToUser;
 
     protected $fillable = [
         'user_id',
@@ -93,19 +94,6 @@ class Employee extends Authenticatable implements OAuthenticatable
     public function findForPassport(string $username, Client $client): ?Employee
     {
         return $this->where('email', $username)->orWhere('employee_code', $username)->first();
-    }
-
-    public function scopeVisible($query, $user)
-    {
-        if ($user->hasRole('administrator')) {
-            return $query;
-        }
-
-        if ($user->hasRole('manager')) {
-            return $query->where('user_id', $user->id);
-        }
-
-        return $query->whereRaw('1 = 0');
     }
 
     /**

@@ -112,3 +112,11 @@ test('forceDelete denies user without delete-locations permission', function () 
     $userWithoutPermission = User::factory()->create();
     expect($this->policy->forceDelete($userWithoutPermission, $this->ownLocation))->toBeFalse();
 });
+
+test('admin can access any location', function () {
+    expect($this->policy->view($this->adminUser, $this->otherLocation))->toBeTrue();
+    expect($this->policy->update($this->adminUser, $this->otherLocation))->toBeTrue();
+    expect($this->policy->delete($this->adminUser, $this->otherLocation))->toBeTrue();
+    expect($this->policy->restore($this->adminUser, $this->otherLocation))->toBeTrue();
+    expect($this->policy->forceDelete($this->adminUser, $this->otherLocation))->toBeTrue();
+});

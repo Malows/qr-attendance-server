@@ -4,14 +4,14 @@ namespace App\Policies;
 
 use App\Models\User;
 
-class UserPolicy
+class UserPolicy extends BasePolicy
 {
     /**
      * Determine whether the user can view any models.
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view-users', 'api');
+        return $this->hasPermission($user, 'view-users');
     }
 
     /**
@@ -19,8 +19,7 @@ class UserPolicy
      */
     public function view(User $user, User $model): bool
     {
-        // Users can view their own profile or have the view-users permission
-        return $user->id === $model->id || $user->hasPermissionTo('view-users', 'api');
+        return $user->id === $model->id || $this->hasPermission($user, 'view-users');
     }
 
     /**
@@ -28,7 +27,7 @@ class UserPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create-users', 'api');
+        return $this->hasPermission($user, 'create-users');
     }
 
     /**
@@ -36,8 +35,7 @@ class UserPolicy
      */
     public function update(User $user, User $model): bool
     {
-        // Users can update their own profile or have the edit-users permission
-        return $user->id === $model->id || $user->hasPermissionTo('edit-users', 'api');
+        return $user->id === $model->id || $this->hasPermission($user, 'edit-users');
     }
 
     /**
@@ -45,8 +43,7 @@ class UserPolicy
      */
     public function delete(User $user, User $model): bool
     {
-        // Users cannot delete themselves, but can delete others if they have permission
-        return $user->id !== $model->id && $user->hasPermissionTo('delete-users', 'api');
+        return $user->id !== $model->id && $this->hasPermission($user, 'delete-users');
     }
 
     /**
@@ -54,7 +51,7 @@ class UserPolicy
      */
     public function restore(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('delete-users', 'api');
+        return $this->hasPermission($user, 'delete-users');
     }
 
     /**
@@ -62,8 +59,7 @@ class UserPolicy
      */
     public function forceDelete(User $user, User $model): bool
     {
-        // Users cannot force delete themselves, but can force delete others if they have permission
-        return $user->id !== $model->id && $user->hasPermissionTo('delete-users', 'api');
+        return $user->id !== $model->id && $this->hasPermission($user, 'delete-users');
     }
 
     /**
@@ -71,8 +67,7 @@ class UserPolicy
      */
     public function assignRole(User $user, User $model): bool
     {
-        // Only administrators can assign roles
-        return $user->hasRole('administrator', 'api');
+        return $user->isAdministrator();
     }
 
     /**
@@ -80,8 +75,7 @@ class UserPolicy
      */
     public function removeRole(User $user, User $model): bool
     {
-        // Only administrators can remove roles
-        return $user->hasRole('administrator', 'api');
+        return $user->isAdministrator();
     }
 
     /**
@@ -89,8 +83,7 @@ class UserPolicy
      */
     public function syncRoles(User $user, User $model): bool
     {
-        // Only administrators can sync roles
-        return $user->hasRole('administrator', 'api');
+        return $user->isAdministrator();
     }
 
     /**
@@ -98,8 +91,7 @@ class UserPolicy
      */
     public function givePermission(User $user, User $model): bool
     {
-        // Only administrators can give permissions
-        return $user->hasRole('administrator', 'api');
+        return $user->isAdministrator();
     }
 
     /**
@@ -107,7 +99,6 @@ class UserPolicy
      */
     public function revokePermission(User $user, User $model): bool
     {
-        // Only administrators can revoke permissions
-        return $user->hasRole('administrator', 'api');
+        return $user->isAdministrator();
     }
 }

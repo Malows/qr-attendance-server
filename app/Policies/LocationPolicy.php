@@ -5,14 +5,14 @@ namespace App\Policies;
 use App\Models\Location;
 use App\Models\User;
 
-class LocationPolicy
+class LocationPolicy extends BasePolicy
 {
     /**
      * Determine whether the user can view any models.
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view-locations', 'api');
+        return $this->hasPermission($user, 'view-locations');
     }
 
     /**
@@ -20,7 +20,7 @@ class LocationPolicy
      */
     public function view(User $user, Location $location): bool
     {
-        return $user->hasPermissionTo('view-locations', 'api') && $user->id === $location->user_id;
+        return $this->canAccessResource($user, 'view-locations', $location->user_id);
     }
 
     /**
@@ -28,7 +28,7 @@ class LocationPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create-locations', 'api');
+        return $this->hasPermission($user, 'create-locations');
     }
 
     /**
@@ -36,7 +36,7 @@ class LocationPolicy
      */
     public function update(User $user, Location $location): bool
     {
-        return $user->hasPermissionTo('edit-locations', 'api') && $user->id === $location->user_id;
+        return $this->canAccessResource($user, 'edit-locations', $location->user_id);
     }
 
     /**
@@ -44,7 +44,7 @@ class LocationPolicy
      */
     public function delete(User $user, Location $location): bool
     {
-        return $user->hasPermissionTo('delete-locations', 'api') && $user->id === $location->user_id;
+        return $this->canAccessResource($user, 'delete-locations', $location->user_id);
     }
 
     /**
@@ -52,7 +52,7 @@ class LocationPolicy
      */
     public function restore(User $user, Location $location): bool
     {
-        return $user->hasPermissionTo('delete-locations', 'api') && $user->id === $location->user_id;
+        return $this->canAccessResource($user, 'delete-locations', $location->user_id);
     }
 
     /**
@@ -60,6 +60,6 @@ class LocationPolicy
      */
     public function forceDelete(User $user, Location $location): bool
     {
-        return $user->hasPermissionTo('delete-locations', 'api') && $user->id === $location->user_id;
+        return $this->canAccessResource($user, 'delete-locations', $location->user_id);
     }
 }

@@ -2,10 +2,11 @@
 
 use App\DTOs\Auth\RefreshTokenData;
 use App\Exceptions\Auth\TokenCreationNotSupportedException;
+use App\Services\Audit\ActivityLogger;
 use App\Services\Auth\RefreshAccessTokenAction;
 
 it('revokes current token and returns refreshed token payload by default', function () {
-    $action = new RefreshAccessTokenAction;
+    $action = new RefreshAccessTokenAction(new ActivityLogger);
 
     $tokenResult = (object) [
         'accessToken' => 'new-access-token',
@@ -49,7 +50,7 @@ it('revokes current token and returns refreshed token payload by default', funct
 });
 
 it('can use token model id as refresh token for employee flow', function () {
-    $action = new RefreshAccessTokenAction;
+    $action = new RefreshAccessTokenAction(new ActivityLogger);
 
     $tokenResult = (object) [
         'accessToken' => 'employee-access-token',
@@ -87,7 +88,7 @@ it('can use token model id as refresh token for employee flow', function () {
 });
 
 it('does not fail when current token does not support revoke', function () {
-    $action = new RefreshAccessTokenAction;
+    $action = new RefreshAccessTokenAction(new ActivityLogger);
 
     $tokenResult = (object) [
         'accessToken' => 'token',
@@ -119,7 +120,7 @@ it('does not fail when current token does not support revoke', function () {
 });
 
 it('throws when authenticatable cannot create tokens', function () {
-    $action = new RefreshAccessTokenAction;
+    $action = new RefreshAccessTokenAction(new ActivityLogger);
 
     $invalidAuthenticatable = new class
     {

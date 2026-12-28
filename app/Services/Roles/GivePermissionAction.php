@@ -3,15 +3,20 @@
 namespace App\Services\Roles;
 
 use App\Models\User;
+use App\Services\Audit\ActivityLogger;
 
 class GivePermissionAction
 {
     public function __construct(
-        private UserRolePermissionService $service
+        private ActivityLogger $activityLogger
     ) {}
 
     public function execute(User $user, string $permission): User
     {
-        return $this->service->givePermission($user, $permission);
+        $user->givePermissionTo($permission);
+
+        $this->activityLogger->log('permission.granted', $user, ['permission' => $permission]);
+
+        return $user->load('roles', 'permissions');
     }
 }

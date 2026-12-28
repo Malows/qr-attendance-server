@@ -115,6 +115,11 @@ test('restore only allows admins with delete-attendances permission', function (
     expect($this->policy->restore($userWithoutPermission, $this->ownAttendance))->toBeFalse();
 });
 
+test('admin can restore and force delete any attendance', function () {
+    expect($this->policy->restore($this->adminUser, $this->otherAttendance))->toBeTrue();
+    expect($this->policy->forceDelete($this->adminUser, $this->otherAttendance))->toBeTrue();
+});
+
 test('forceDelete only allows admins with delete-attendances permission', function () {
     expect($this->policy->forceDelete($this->adminUser, $this->ownAttendance))->toBeTrue();
     expect($this->policy->forceDelete($this->supervisorUser, $this->ownAttendance))->toBeFalse();

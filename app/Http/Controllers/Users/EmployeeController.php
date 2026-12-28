@@ -8,35 +8,36 @@ use App\Http\Requests\Users\Employees\ResetPasswordRequest;
 use App\Http\Requests\Users\Employees\StoreRequest;
 use App\Http\Requests\Users\Employees\UpdateRequest;
 use App\Models\Employee;
-use App\Services\EmployeeService;
+use App\Services\Employees\CreateEmployeeAction;
+use App\Services\Employees\DeleteEmployeeAction;
+use App\Services\Employees\ListEmployeesAction;
+use App\Services\Employees\ResetEmployeePasswordAction;
+use App\Services\Employees\ShowEmployeeDetailsAction;
+use App\Services\Employees\UpdateEmployeeAction;
 
 class EmployeeController extends Controller
 {
-    public function __construct(
-        private EmployeeService $employeeService
-    ) {}
-
     /**
      * Display a listing of the user's employees.
      */
-    public function index(IndexRequest $request)
+    public function index(IndexRequest $request, ListEmployeesAction $action)
     {
-        $query = $this->employeeService->getEmployeesQuery(
+        $employees = $action->execute(
             $request->user(),
             $request->only(['search', 'is_active'])
         );
 
-        return response()->json($query->get());
+        return response()->json($employees);
     }
 
     /**
      * Store a newly created employee.
      */
-    public function store(StoreRequest $request)
+    public function store(StoreRequest $request, CreateEmployeeAction $action)
     {
         $validated = $request->validated();
 
-        $employee = $this->employeeService->createEmployee($request->user(), $validated);
+        $employee = $action->execute($request->user(), $validated);
 
         return response()->json($employee, 201);
     }
@@ -44,11 +45,11 @@ class EmployeeController extends Controller
     /**
      * Display the specified employee.
      */
-    public function show(Employee $employee)
+    public function show(Employee $employee, ShowEmployeeDetailsAction $action)
     {
         $this->authorize('view', $employee);
 
-        $employee = $this->employeeService->getEmployeeWithDetails($employee);
+        $employee = $action->execute($employee);
 
         return response()->json($employee);
     }
@@ -56,11 +57,11 @@ class EmployeeController extends Controller
     /**
      * Update the specified employee.
      */
-    public function update(UpdateRequest $request, Employee $employee)
+    public function update(UpdateRequest $request, Employee $employee, UpdateEmployeeAction $action)
     {
         $validated = $request->validated();
 
-        $updatedEmployee = $this->employeeService->updateEmployee($employee, $validated);
+        $updatedEmployee = $action->execute($employee, $validated);
 
         return response()->json($updatedEmployee);
     }
@@ -68,11 +69,11 @@ class EmployeeController extends Controller
     /**
      * Remove the specified employee (soft delete).
      */
-    public function destroy(Employee $employee)
+    public function destroy(Employee $employee, DeleteEmployeeAction $action)
     {
         $this->authorize('delete', $employee);
 
-        $this->employeeService->deleteEmployee($employee);
+        $action->execute($employee);
 
         return response()->json(['message' => 'Employee deleted successfully'], 200);
     }
@@ -80,11 +81,14 @@ class EmployeeController extends Controller
     /**
      * Reset employee password - forces password change on next login
      */
-    public function resetPassword(ResetPasswordRequest $request, Employee $employee)
-    {
+    public function resetPassword(
+        ResetPasswordRequest $request,
+        Employee $employee,
+        ResetEmployeePasswordAction $action
+    ) {
         $this->authorize('update', $employee);
 
-        $resetEmployee = $this->employeeService->resetEmployeePassword($employee);
+        $resetEmployee = $action->execute($employee);
 
         return response()->json([
             'message' => 'Contraseña del empleado reseteada correctamente. '

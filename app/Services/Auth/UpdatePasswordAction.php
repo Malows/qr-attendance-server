@@ -4,10 +4,15 @@ namespace App\Services\Auth;
 
 use App\DTOs\Auth\UpdatePasswordData;
 use App\Exceptions\Auth\AuthenticatableNotPersistableException;
+use App\Services\Audit\ActivityLogger;
 use Illuminate\Support\Facades\Hash;
 
 class UpdatePasswordAction
 {
+    public function __construct(
+        private ActivityLogger $activityLogger
+    ) {}
+
     public function execute(UpdatePasswordData $data): void
     {
         if (! method_exists($data->authenticatable, 'save')) {
@@ -18,10 +23,6 @@ class UpdatePasswordAction
         $data->authenticatable->force_password_change = false;
         $data->authenticatable->save();
 
-        if (function_exists('activity') && app()->bound('config')) {
-            activity()
-                ->performedOn($data->authenticatable)
-                ->log('password.updated');
-        }
+        $this->activityLogger->log('password.updated', $data->authenticatable);
     }
 }
