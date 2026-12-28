@@ -97,7 +97,9 @@ class Employee extends Authenticatable implements OAuthenticatable
     }
 
     /**
-     * Check if employee is assigned to a specific location
+     * Check if employee is assigned to a specific location.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function hasLocationAccess(Location $location): bool
     {
@@ -105,7 +107,9 @@ class Employee extends Authenticatable implements OAuthenticatable
     }
 
     /**
-     * Get active locations assigned to this employee
+     * Get active locations assigned to this employee.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function getActiveLocationsAttribute()
     {
@@ -113,7 +117,9 @@ class Employee extends Authenticatable implements OAuthenticatable
     }
 
     /**
-     * Assign employee to multiple locations
+     * Assign employee to multiple locations.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function assignToLocations(array $locationIds): void
     {
@@ -121,7 +127,9 @@ class Employee extends Authenticatable implements OAuthenticatable
     }
 
     /**
-     * Remove employee from multiple locations
+     * Remove employee from multiple locations.
+     *
+     * Possibly unused outside tests; kept for upcoming development.
      */
     public function removeFromLocations(array $locationIds): void
     {

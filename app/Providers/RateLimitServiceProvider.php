@@ -52,7 +52,7 @@ class RateLimitServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($key)->response(function () {
                 return response()->json([
-                    'message' => 'Too many login attempts. Please try again later.',
+                    'message' => __('messages.responses.too_many_login_attempts'),
                 ], 429);
             });
         });

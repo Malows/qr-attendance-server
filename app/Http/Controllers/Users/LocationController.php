@@ -72,7 +72,7 @@ class LocationController extends Controller
 
         $action->execute($location);
 
-        return response()->json(['message' => 'Location deleted successfully'], 200);
+        return response()->json(['message' => __('messages.responses.location_deleted')], 200);
     }
 
     /**

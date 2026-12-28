@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Users\Users;
 
+use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,6 +10,13 @@ use Illuminate\Validation\Rule;
 
 class IndexRequest extends FormRequest
 {
+    use HasLocalizedValidation;
+
+    protected function validationKey(): string
+    {
+        return 'users_users_index';
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -35,25 +43,8 @@ class IndexRequest extends FormRequest
     /**
      * Get custom attributes for validator errors.
      */
-    public function attributes(): array
-    {
-        return [
-            'search' => __('attributes.search'),
-            'role' => __('attributes.role'),
-            'sort_by' => __('attributes.sort_by'),
-            'sort_order' => __('attributes.sort_order'),
-        ];
-    }
 
     /**
      * Get custom messages for validator errors.
      */
-    public function messages(): array
-    {
-        return [
-            'role.in' => __('validation.in'),
-            'sort_by.in' => __('validation.in'),
-            'sort_order.in' => __('validation.in'),
-        ];
-    }
 }

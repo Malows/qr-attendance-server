@@ -2,11 +2,19 @@
 
 namespace App\Http\Requests\Employees;
 
+use App\Http\Requests\Concerns\HasLocalizedValidation;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CheckOutRequest extends FormRequest
 {
+    use HasLocalizedValidation;
+
+    protected function validationKey(): string
+    {
+        return 'employees_check_out';
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -28,39 +36,6 @@ class CheckOutRequest extends FormRequest
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
             'notes' => 'nullable|string|max:1000',
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'latitude.required' => __('validation.latitude.required'),
-            'latitude.numeric' => __('validation.latitude.numeric'),
-            'latitude.between' => __('validation.latitude.between'),
-            'longitude.required' => __('validation.longitude.required'),
-            'longitude.numeric' => __('validation.longitude.numeric'),
-            'longitude.between' => __('validation.longitude.between'),
-            'notes.string' => __('validation.notes.string'),
-            'notes.max' => __('validation.notes.max'),
-        ];
-    }
-
-    /**
-     * Get custom attributes for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function attributes(): array
-    {
-        return [
-            'latitude' => __('attributes.latitude'),
-            'longitude' => __('attributes.longitude'),
-            'notes' => __('attributes.notes'),
         ];
     }
 }

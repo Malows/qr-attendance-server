@@ -2,11 +2,19 @@
 
 namespace App\Http\Requests\Users\Roles;
 
+use App\Http\Requests\Concerns\HasLocalizedValidation;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AssignPermissionsRequest extends FormRequest
 {
+    use HasLocalizedValidation;
+
+    protected function validationKey(): string
+    {
+        return 'permissions_assign';
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -16,19 +24,6 @@ class AssignPermissionsRequest extends FormRequest
     {
         return [
             'permission' => ['required', 'string', 'exists:permissions,name'],
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'permission.required' => 'El permiso es requerido.',
-            'permission.exists' => 'El permiso seleccionado no existe.',
         ];
     }
 }

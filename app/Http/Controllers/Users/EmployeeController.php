@@ -75,7 +75,7 @@ class EmployeeController extends Controller
 
         $action->execute($employee);
 
-        return response()->json(['message' => 'Employee deleted successfully'], 200);
+        return response()->json(['message' => __('messages.responses.employee_deleted')], 200);
     }
 
     /**
@@ -91,8 +91,7 @@ class EmployeeController extends Controller
         $resetEmployee = $action->execute($employee);
 
         return response()->json([
-            'message' => 'Contraseña del empleado reseteada correctamente. '
-                .'El empleado deberá establecer una nueva contraseña en su próximo ingreso.',
+            'message' => __('messages.responses.employee_password_reset'),
             'data' => $resetEmployee,
         ]);
     }

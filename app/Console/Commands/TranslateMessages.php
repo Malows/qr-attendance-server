@@ -108,20 +108,19 @@ class TranslateMessages extends Command
         $this->info('📊 Translation usage summary:');
 
         // Count hardcoded strings that could be translated
-        $requestFiles = glob(app_path("{$this->requestsPath}/**/*.php"));
-        $controllerFiles = glob(app_path("{$this->controllersPath}/**/*.php"));
+        $files = $this->getPhpFiles();
 
         $hardcodedCount = 0;
         $translatedCount = 0;
 
-        foreach (array_merge($requestFiles, $controllerFiles) as $file) {
+        foreach ($files as $file) {
             $content = File::get($file);
 
             // Count __() usage
             $translatedCount += preg_match_all('/__\(/', $content);
 
             // Count potential hardcoded messages (simple heuristic)
-            $hardcodedCount += preg_match_all('/[\'"][A-Z][a-zA-Z\s]{10,}[\'"]\s*[,\]]/', $content);
+            $hardcodedCount += preg_match_all('/[\'"][A-ZÁÉÍÓÚ][^\'"]*\s[^\'"]*[\'"]\s*[,\]]/u', $content);
         }
 
         $total = $hardcodedCount + $translatedCount;
@@ -136,11 +135,25 @@ class TranslateMessages extends Command
 
     private function getPhpFiles()
     {
-        return array_merge(
-            glob(app_path("{$this->controllersPath}/**/*.php")),
-            glob(app_path("{$this->requestsPath}/**/*.php")),
-            glob(resource_path('views/**/*.php')),
-        );
+        $files = [];
+
+        foreach ([
+            app_path($this->controllersPath),
+            app_path($this->requestsPath),
+            resource_path('views'),
+        ] as $directory) {
+            if (! File::isDirectory($directory)) {
+                continue;
+            }
+
+            foreach (File::allFiles($directory) as $file) {
+                if ($file->getExtension() === 'php') {
+                    $files[] = $file->getPathname();
+                }
+            }
+        }
+
+        return $files;
     }
 
     private function keyExists($key, $langPath)

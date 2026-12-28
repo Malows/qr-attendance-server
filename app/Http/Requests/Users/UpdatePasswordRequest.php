@@ -2,10 +2,18 @@
 
 namespace App\Http\Requests\Users;
 
+use App\Http\Requests\Concerns\HasLocalizedValidation;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePasswordRequest extends FormRequest
 {
+    use HasLocalizedValidation;
+
+    protected function validationKey(): string
+    {
+        return 'auth_update_password';
+    }
+
     public function authorize(): bool
     {
         // User must be authenticated to update their password
@@ -19,17 +27,6 @@ class UpdatePasswordRequest extends FormRequest
         return [
             'current_password' => $user->force_password_change ? 'nullable' : 'required|string|current_password:api',
             'new_password' => 'required|string|min:8|confirmed',
-        ];
-    }
-
-    public function messages(): array
-    {
-        return [
-            'current_password.required' => 'La contraseña actual es requerida.',
-            'current_password.current_password' => 'La contraseña actual es incorrecta.',
-            'new_password.required' => 'La nueva contraseña es requerida.',
-            'new_password.min' => 'La nueva contraseña debe tener al menos 8 caracteres.',
-            'new_password.confirmed' => 'La confirmación de la nueva contraseña no coincide.',
         ];
     }
 }

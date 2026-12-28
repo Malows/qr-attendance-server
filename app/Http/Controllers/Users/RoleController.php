@@ -46,7 +46,7 @@ class RoleController extends Controller
         $updatedUser = $action->execute($user, $validated['role']);
 
         return response()->json([
-            'message' => 'Role assigned successfully',
+            'message' => __('messages.responses.role_assigned'),
             'user' => $updatedUser,
         ]);
     }
@@ -61,7 +61,7 @@ class RoleController extends Controller
         $updatedUser = $action->execute($user, $validated['role']);
 
         return response()->json([
-            'message' => 'Role removed successfully',
+            'message' => __('messages.responses.role_removed'),
             'user' => $updatedUser,
         ]);
     }
@@ -76,7 +76,7 @@ class RoleController extends Controller
         $updatedUser = $action->execute($user, $validated['roles']);
 
         return response()->json([
-            'message' => 'Roles synced successfully',
+            'message' => __('messages.responses.roles_synced'),
             'user' => $updatedUser,
         ]);
     }
@@ -91,7 +91,7 @@ class RoleController extends Controller
         $updatedUser = $action->execute($user, $validated['permission']);
 
         return response()->json([
-            'message' => 'Permission granted successfully',
+            'message' => __('messages.responses.permission_granted'),
             'user' => $updatedUser,
         ]);
     }
@@ -106,7 +106,7 @@ class RoleController extends Controller
         $updatedUser = $action->execute($user, $validated['permission']);
 
         return response()->json([
-            'message' => 'Permission revoked successfully',
+            'message' => __('messages.responses.permission_revoked'),
             'user' => $updatedUser,
         ]);
     }

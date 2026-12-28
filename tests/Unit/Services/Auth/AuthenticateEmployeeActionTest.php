@@ -5,6 +5,7 @@ use App\Models\Employee;
 use App\Models\User;
 use App\Services\Auth\AuthenticateEmployeeAction;
 use App\Services\Auth\OAuthPasswordGrantClient;
+use App\Services\Auth\TestingLoginTokenIssuer;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Client\RequestException;
@@ -24,15 +25,10 @@ beforeEach(function () {
     ]);
 
     $this->owner = User::factory()->create();
-    $this->action = new AuthenticateEmployeeAction(new OAuthPasswordGrantClient);
-    $this->originalEnv = app()->environment();
+    $this->action = new AuthenticateEmployeeAction(new TestingLoginTokenIssuer);
 });
 
-afterEach(function () {
-    app()->detectEnvironment(fn () => $this->originalEnv);
-});
-
-it('authenticates employee in testing environment with valid password', function () {
+it('authenticates employee with valid password', function () {
     $employee = Employee::factory()->create([
         'user_id' => $this->owner->id,
         'email' => 'employee-unit@example.com',
@@ -76,9 +72,7 @@ it('throws validation exception when employee is not found or inactive', functio
         ->toThrow(ValidationException::class);
 });
 
-it('authenticates employee via oauth in non-testing environment', function () {
-    app()->detectEnvironment(fn () => 'production');
-
+it('authenticates employee via oauth token issuer', function () {
     $employee = Employee::factory()->create([
         'user_id' => $this->owner->id,
         'email' => 'oauth-employee@example.com',
@@ -114,8 +108,6 @@ it('authenticates employee via oauth in non-testing environment', function () {
 });
 
 it('maps oauth request exception into validation error message', function () {
-    app()->detectEnvironment(fn () => 'production');
-
     Employee::factory()->create([
         'user_id' => $this->owner->id,
         'email' => 'oauth-employee-fail@example.com',

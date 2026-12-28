@@ -4,6 +4,7 @@ use App\DTOs\Auth\LoginData;
 use App\Models\User;
 use App\Services\Auth\AuthenticateUserAction;
 use App\Services\Auth\OAuthPasswordGrantClient;
+use App\Services\Auth\TestingLoginTokenIssuer;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Client\RequestException;
@@ -22,15 +23,10 @@ beforeEach(function () {
         '--no-interaction' => true,
     ]);
 
-    $this->action = new AuthenticateUserAction(new OAuthPasswordGrantClient);
-    $this->originalEnv = app()->environment();
+    $this->action = new AuthenticateUserAction(new TestingLoginTokenIssuer);
 });
 
-afterEach(function () {
-    app()->detectEnvironment(fn () => $this->originalEnv);
-});
-
-it('authenticates user in testing environment with valid password', function () {
+it('authenticates user with valid password', function () {
     $user = User::factory()->create([
         'email' => 'unit-user@example.com',
         'password' => Hash::make('password123'),
@@ -42,6 +38,7 @@ it('authenticates user in testing environment with valid password', function () 
     expect($result['user']->id)->toBe($user->id);
     expect($result['token_type'])->toBe('Bearer');
     expect($result['force_password_change'])->toBeFalse();
+    expect($result['message'])->toBe(__('messages.login.success'));
 });
 
 it('allows login without password when force password change is enabled', function () {
@@ -69,9 +66,7 @@ it('throws validation exception for invalid password', function () {
         ->toThrow(ValidationException::class);
 });
 
-it('authenticates user via oauth in non-testing environment', function () {
-    app()->detectEnvironment(fn () => 'production');
-
+it('authenticates user via oauth token issuer', function () {
     $user = User::factory()->create([
         'email' => 'oauth-user@example.com',
         'password' => Hash::make('password123'),
@@ -105,8 +100,6 @@ it('authenticates user via oauth in non-testing environment', function () {
 });
 
 it('maps oauth request exception into validation error message', function () {
-    app()->detectEnvironment(fn () => 'production');
-
     User::factory()->create([
         'email' => 'oauth-fail@example.com',
         'password' => Hash::make('password123'),

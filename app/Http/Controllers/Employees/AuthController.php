@@ -63,7 +63,7 @@ class AuthController extends Controller
             'refresh_token' => $tokens['refresh_token'],
             'token_type' => $tokens['token_type'],
             'expires_in' => $tokens['expires_in'],
-            'message' => 'Token refreshed successfully',
+            'message' => __('messages.responses.token_refreshed'),
         ]))->resolve());
     }
 
@@ -87,7 +87,7 @@ class AuthController extends Controller
         $action->execute(new UpdatePasswordData($employee, $request->new_password));
 
         return response()->json([
-            'message' => 'Contraseña actualizada correctamente.',
+            'message' => __('messages.responses.password_updated'),
         ]);
     }
 }

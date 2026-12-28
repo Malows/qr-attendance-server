@@ -70,6 +70,6 @@ class AttendanceController extends Controller
 
         $action->execute($attendance);
 
-        return response()->json(['message' => 'Attendance deleted successfully'], 200);
+        return response()->json(['message' => __('messages.responses.attendance_deleted')], 200);
     }
 }

@@ -2,11 +2,19 @@
 
 namespace App\Http\Requests\Users\Roles;
 
+use App\Http\Requests\Concerns\HasLocalizedValidation;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AssignRolesRequest extends FormRequest
 {
+    use HasLocalizedValidation;
+
+    protected function validationKey(): string
+    {
+        return 'roles_assign';
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -16,19 +24,6 @@ class AssignRolesRequest extends FormRequest
     {
         return [
             'role' => ['required', 'string', 'exists:roles,name'],
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     *
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'role.required' => 'El rol es requerido.',
-            'role.exists' => 'El rol seleccionado no existe.',
         ];
     }
 }

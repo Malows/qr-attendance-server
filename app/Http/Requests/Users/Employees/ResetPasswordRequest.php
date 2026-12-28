@@ -19,9 +19,4 @@ class ResetPasswordRequest extends FormRequest
             // No additional parameters needed
         ];
     }
-
-    public function messages(): array
-    {
-        return [];
-    }
 }

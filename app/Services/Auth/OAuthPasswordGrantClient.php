@@ -2,11 +2,15 @@
 
 namespace App\Services\Auth;
 
+use App\DTOs\Auth\LoginData;
+use App\Services\Auth\Concerns\ExtractsOAuthErrorMessage;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
-class OAuthPasswordGrantClient
+class OAuthPasswordGrantClient implements LoginTokenIssuer
 {
+    use ExtractsOAuthErrorMessage;
+
     /**
      * @param  array<string, scalar|null>  $payload
      * @return array<string, mixed>
@@ -23,18 +27,28 @@ class OAuthPasswordGrantClient
             ->json();
     }
 
-    public function errorMessage(RequestException $exception): string
+    public function issueUserToken(LoginData $data): array
     {
-        $body = $exception->response->json();
+        return $this->requestToken([
+            'grant_type' => 'password',
+            'client_id' => config('services.passport.users_client_id'),
+            'client_secret' => config('services.passport.users_client_secret'),
+            'username' => $data->username,
+            'password' => $data->password,
+            'scope' => '',
+        ]);
+    }
 
-        if (is_array($body)) {
-            foreach (['message', 'error_description', 'error'] as $key) {
-                if (isset($body[$key]) && is_string($body[$key]) && $body[$key] !== '') {
-                    return $body[$key];
-                }
-            }
-        }
-
-        return __('messages.login.invalid_credentials');
+    public function issueEmployeeToken(LoginData $data): array
+    {
+        return $this->requestToken([
+            'grant_type' => 'password',
+            'client_id' => config('services.passport.employees_client_id'),
+            'client_secret' => config('services.passport.employees_client_secret'),
+            'username' => $data->username,
+            'password' => $data->password,
+            'provider' => 'employees',
+            'scope' => '',
+        ]);
     }
 }
