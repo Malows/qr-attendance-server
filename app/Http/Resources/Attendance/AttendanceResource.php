@@ -19,6 +19,7 @@ class AttendanceResource extends JsonResource
             'id' => $this->id,
             'employee_id' => $this->employee_id,
             'location_id' => $this->location_id,
+            'organization_unit_id' => $this->organization_unit_id,
             'check_in' => $this->check_in,
             'check_out' => $this->whenHas('check_out'),
             'check_in_latitude' => $this->check_in_latitude,

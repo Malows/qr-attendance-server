@@ -33,12 +33,23 @@ class CheckInRequest extends FormRequest
      */
     public function rules(): array
     {
+        $employee = $this->user('employee');
+
         return [
             'location_id' => [
                 'required',
                 'integer',
-                Rule::exists('locations', 'id')->where(function ($query) {
-                    return $query->where('user_id', $this->user()->user_id);
+                Rule::exists('locations', 'id')->where(function ($query) use ($employee) {
+                    return $query
+                        ->whereNull('deleted_at')
+                        ->where('is_active', true)
+                        ->where('organization_unit_id', $employee?->organization_unit_id)
+                        ->whereIn('id', function ($subQuery) use ($employee) {
+                            $subQuery
+                                ->select('location_id')
+                                ->from('employee_location')
+                                ->where('employee_id', $employee?->id);
+                        });
                 }),
             ],
             'latitude' => ['required', 'numeric', 'between:-90,90'],

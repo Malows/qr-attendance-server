@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Users\Users;
 
+use App\Http\Requests\Concerns\HandlesListFilters;
 use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -10,7 +11,7 @@ use Illuminate\Validation\Rule;
 
 class IndexRequest extends FormRequest
 {
-    use HasLocalizedValidation;
+    use HandlesListFilters, HasLocalizedValidation;
 
     protected function validationKey(): string
     {
@@ -22,7 +23,7 @@ class IndexRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('viewAny', User::class);
+        return $this->user()->can('viewAny', User::class) && $this->authorizeListFilters();
     }
 
     /**
@@ -37,6 +38,7 @@ class IndexRequest extends FormRequest
             'role' => ['nullable', 'string', Rule::in(['administrator', 'manager', 'supervisor'])],
             'sort_by' => ['nullable', 'string', Rule::in(['name', 'email', 'created_at', 'updated_at'])],
             'sort_order' => ['nullable', 'string', Rule::in(['asc', 'desc'])],
+            ...$this->listFilterRules(),
         ];
     }
 

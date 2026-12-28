@@ -11,10 +11,13 @@ use App\Http\Resources\Employee\EmployeeResource;
 use App\Models\Employee;
 use App\Services\Employees\CreateEmployeeAction;
 use App\Services\Employees\DeleteEmployeeAction;
+use App\Services\Employees\ForceDeleteEmployeeAction;
 use App\Services\Employees\ListEmployeesAction;
 use App\Services\Employees\ResetEmployeePasswordAction;
+use App\Services\Employees\RestoreEmployeeAction;
 use App\Services\Employees\ShowEmployeeDetailsAction;
 use App\Services\Employees\UpdateEmployeeAction;
+use Illuminate\Http\Request;
 
 class EmployeeController extends Controller
 {
@@ -25,7 +28,7 @@ class EmployeeController extends Controller
     {
         $employees = $action->execute(
             $request->user(),
-            $request->only(['search', 'is_active'])
+            $request->validated()
         );
 
         return response()->json(EmployeeResource::collection($employees)->resolve());
@@ -94,6 +97,37 @@ class EmployeeController extends Controller
         return response()->json([
             'message' => __('messages.responses.employee_password_reset'),
             'data' => (new EmployeeResource($resetEmployee))->resolve(),
+        ]);
+    }
+
+    /**
+     * Restore a soft-deleted employee.
+     */
+    public function restore(Request $request, int $id, RestoreEmployeeAction $action)
+    {
+        $employee = Employee::withTrashed()->findOrFail($id);
+        $this->authorize('restore', $employee);
+
+        $restoredEmployee = $action->execute($employee);
+
+        return response()->json([
+            'employee' => (new EmployeeResource($restoredEmployee))->resolve(),
+            'message' => __('messages.employee.restored'),
+        ]);
+    }
+
+    /**
+     * Permanently delete an employee.
+     */
+    public function forceDestroy(Request $request, int $id, ForceDeleteEmployeeAction $action)
+    {
+        $employee = Employee::withTrashed()->findOrFail($id);
+        $this->authorize('forceDelete', $employee);
+
+        $action->execute($employee);
+
+        return response()->json([
+            'message' => __('messages.employee.permanently_deleted'),
         ]);
     }
 }

@@ -39,6 +39,7 @@ return [
         'updated' => 'Empleado actualizado exitosamente.',
         'deleted' => 'Empleado eliminado exitosamente.',
         'restored' => 'Empleado restaurado exitosamente.',
+        'permanently_deleted' => 'Empleado eliminado permanentemente.',
         'not_found' => 'Empleado no encontrado.',
         'password_reset' => 'Contraseña del empleado restablecida exitosamente.',
     ],
@@ -49,7 +50,18 @@ return [
         'updated' => 'Ubicación actualizada exitosamente.',
         'deleted' => 'Ubicación eliminada exitosamente.',
         'restored' => 'Ubicación restaurada exitosamente.',
+        'permanently_deleted' => 'Ubicación eliminada permanentemente.',
         'not_found' => 'Ubicación no encontrada.',
+    ],
+
+    // Organization unit messages
+    'organization_unit' => [
+        'created' => 'Unidad organizativa creada exitosamente.',
+        'updated' => 'Unidad organizativa actualizada exitosamente.',
+        'deleted' => 'Unidad organizativa eliminada exitosamente.',
+        'restored' => 'Unidad organizativa restaurada exitosamente.',
+        'permanently_deleted' => 'Unidad organizativa eliminada permanentemente.',
+        'not_found' => 'Unidad organizativa no encontrada.',
     ],
 
     // User messages

@@ -6,6 +6,7 @@ use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRequest extends FormRequest
 {
@@ -36,6 +37,13 @@ class StoreRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'force_password_change' => ['sometimes', 'boolean'],
+            'role' => ['sometimes', 'string', Rule::in(['administrator', 'manager', 'supervisor'])],
+            'organization_unit_id' => [
+                Rule::requiredIf(fn () => ($this->input('role') ?? 'supervisor') !== 'administrator'),
+                'nullable',
+                'integer',
+                Rule::exists('organization_units', 'id')->whereNull('deleted_at'),
+            ],
         ];
     }
 }

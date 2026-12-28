@@ -9,14 +9,18 @@ use Illuminate\Database\Eloquent\Builder;
 class UserAttendancesQuery
 {
     /**
-     * @param  array{employee_id?:int, location_id?:int, start_date?:string, end_date?:string}  $filters
+     * @param  array{employee_id?:int, location_id?:int, start_date?:string, end_date?:string, organization_unit_id?:int|null, trashed?:string|null}  $filters
      */
     public function build(User $user, array $filters = []): Builder
     {
         $query = Attendance::query()
-            ->whereHas('employee', function ($query) use ($user) {
-                $query->where('user_id', $user->id);
-            });
+            ->visible($user, isset($filters['organization_unit_id']) ? (int) $filters['organization_unit_id'] : null);
+
+        if ($user->isAdministrator() && ! empty($filters['trashed'])) {
+            if ($filters['trashed'] === 'only') {
+                $query->whereRaw('1 = 0');
+            }
+        }
 
         if (! empty($filters['employee_id'])) {
             $query->where('employee_id', $filters['employee_id']);

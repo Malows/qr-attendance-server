@@ -6,6 +6,7 @@ use App\Http\Requests\Concerns\HasLocalizedValidation;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateRequest extends FormRequest
 {
@@ -46,6 +47,34 @@ class UpdateRequest extends FormRequest
             ],
             'password' => ['sometimes', 'string', 'min:8', 'confirmed'],
             'force_password_change' => ['sometimes', 'boolean'],
+            'role' => ['sometimes', 'string', Rule::in(['administrator', 'manager', 'supervisor'])],
+            'organization_unit_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('organization_units', 'id')->whereNull('deleted_at'),
+            ],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $user = $this->route('user');
+            $role = $this->input('role') ?? ($user?->getRoleNames()->first() ?? 'supervisor');
+            $organizationUnitId = $this->has('organization_unit_id')
+                ? $this->input('organization_unit_id')
+                : $user?->organization_unit_id;
+
+            if ($role !== 'administrator' && $organizationUnitId === null) {
+                $validator->errors()->add(
+                    'organization_unit_id',
+                    'The organization unit field is required for non-administrator users.'
+                );
+            }
+        });
     }
 }

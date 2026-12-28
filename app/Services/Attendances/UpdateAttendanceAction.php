@@ -4,13 +4,27 @@ namespace App\Services\Attendances;
 
 use App\DTOs\Attendances\UpdateAttendanceData;
 use App\Models\Attendance;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class UpdateAttendanceAction
 {
-    public function execute(Attendance $attendance, UpdateAttendanceData $data): Attendance
+    public function execute(User $actor, Attendance $attendance, UpdateAttendanceData $data): Attendance
     {
-        $attendance->update($data->toArray());
+        if (! $actor->can('update', $attendance)) {
+            throw new AuthorizationException;
+        }
 
-        return $attendance->load(['employee', 'location']);
+        $updated = app(CauserResolver::class)->withCauser(
+            $actor,
+            function () use ($attendance, $data): Attendance {
+                $attendance->update($data->toArray());
+
+                return $attendance;
+            }
+        );
+
+        return $updated->load(['employee', 'location']);
     }
 }

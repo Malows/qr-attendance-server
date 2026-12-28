@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Users\Employees;
 
+use App\Http\Requests\Concerns\HandlesListFilters;
 use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\Employee;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -9,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class IndexRequest extends FormRequest
 {
-    use HasLocalizedValidation;
+    use HandlesListFilters, HasLocalizedValidation;
 
     protected function validationKey(): string
     {
@@ -21,7 +22,7 @@ class IndexRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('viewAny', Employee::class);
+        return $this->user()->can('viewAny', Employee::class) && $this->authorizeListFilters();
     }
 
     /**
@@ -34,6 +35,7 @@ class IndexRequest extends FormRequest
         return [
             'search' => 'nullable|string|max:255',
             'is_active' => 'nullable|boolean',
+            ...$this->listFilterRules(),
         ];
     }
 }

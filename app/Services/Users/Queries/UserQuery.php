@@ -8,12 +8,22 @@ use Illuminate\Database\Eloquent\Builder;
 class UserQuery
 {
     /**
-     * @param  array{search?: string|null, role?: string|null, sort_by?: string|null, sort_order?: string|null}  $filters
+     * @param  array{search?: string|null, role?: string|null, sort_by?: string|null, sort_order?: string|null, organization_unit_id?: int|null, trashed?: string|null}  $filters
      * @return Builder<User>
      */
-    public function build(array $filters = []): Builder
+    public function build(User $user, array $filters = []): Builder
     {
-        $query = User::query()->with(['roles:id,name']);
+        $query = User::query()
+            ->visible($user, isset($filters['organization_unit_id']) ? (int) $filters['organization_unit_id'] : null)
+            ->with(['roles:id,name']);
+
+        if ($user->isAdministrator() && ! empty($filters['trashed'])) {
+            if ($filters['trashed'] === 'only') {
+                $query->onlyTrashed();
+            } elseif ($filters['trashed'] === 'with') {
+                $query->withTrashed();
+            }
+        }
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];

@@ -7,6 +7,7 @@ use App\Exceptions\Attendances\NoOpenAttendanceException;
 use App\Models\Attendance;
 use App\Models\Employee;
 use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class CheckOutAction
 {
@@ -21,13 +22,18 @@ class CheckOutAction
             throw new NoOpenAttendanceException;
         }
 
-        $attendance->update([
-            'check_out' => Carbon::now(),
-            'check_out_latitude' => $data->latitude,
-            'check_out_longitude' => $data->longitude,
-            'notes' => $data->notes ?? $attendance->notes,
-        ]);
+        return app(CauserResolver::class)->withCauser(
+            $employee,
+            function () use ($attendance, $data): Attendance {
+                $attendance->update([
+                    'check_out' => Carbon::now(),
+                    'check_out_latitude' => $data->latitude,
+                    'check_out_longitude' => $data->longitude,
+                    'notes' => $data->notes ?? $attendance->notes,
+                ]);
 
-        return $attendance;
+                return $attendance;
+            }
+        );
     }
 }

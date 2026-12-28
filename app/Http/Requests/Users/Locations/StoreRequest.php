@@ -6,6 +6,7 @@ use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\Location;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRequest extends FormRequest
 {
@@ -21,7 +22,25 @@ class StoreRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('create', Location::class);
+        $user = $this->user();
+
+        if (! $user->can('create', Location::class)) {
+            return false;
+        }
+
+        if ($user->isAdministrator()) {
+            return true;
+        }
+
+        if ($user->organization_unit_id === null) {
+            return false;
+        }
+
+        $requestedUnitId = $this->input('organization_unit_id');
+
+        return $requestedUnitId === null
+            || $requestedUnitId === ''
+            || (int) $requestedUnitId === (int) $user->organization_unit_id;
     }
 
     /**
@@ -32,6 +51,12 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'organization_unit_id' => [
+                Rule::requiredIf(fn () => $this->user()?->isAdministrator() === true),
+                'nullable',
+                'integer',
+                Rule::exists('organization_units', 'id')->whereNull('deleted_at'),
+            ],
             'name' => 'required|string|max:255',
             'address' => 'nullable|string|max:500',
             'city' => 'nullable|string|max:255',

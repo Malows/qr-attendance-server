@@ -13,7 +13,7 @@ class ListEmployeesAction
     ) {}
 
     /**
-     * @param  array{search?: string|null, is_active?: bool|int|string|null}  $filters
+     * @param  array{search?: string|null, is_active?: bool|int|string|null, organization_unit_id?: int|null, trashed?: string|null}  $filters
      */
     public function execute(User $user, array $filters = []): Collection
     {

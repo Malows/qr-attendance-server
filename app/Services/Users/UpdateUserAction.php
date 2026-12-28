@@ -9,6 +9,9 @@ class UpdateUserAction
 {
     public function execute(User $user, array $data): User
     {
+        $role = $data['role'] ?? null;
+        unset($data['role']);
+
         $user->fill($data);
 
         if (isset($data['password'])) {
@@ -16,6 +19,10 @@ class UpdateUserAction
         }
 
         $user->save();
+
+        if ($role !== null) {
+            $user->syncRoles([$role]);
+        }
 
         return $user->load('roles:id,name');
     }

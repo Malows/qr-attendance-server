@@ -18,6 +18,7 @@ class CreateUserAction
                 'password' => Hash::make($data['password']),
                 'force_password_change' => $data['force_password_change'] ?? false,
                 'email_verified_at' => now(),
+                'organization_unit_id' => $data['organization_unit_id'] ?? null,
             ]);
 
             $roleName = $data['role'] ?? 'supervisor';

@@ -24,7 +24,7 @@ class UserController extends Controller
      */
     public function index(IndexRequest $request, ListUsersAction $action)
     {
-        $users = $action->execute($request->only(['search', 'role', 'sort_by', 'sort_order']));
+        $users = $action->execute($request->user(), $request->validated());
 
         return response()->json(UserResource::collection($users)->resolve());
     }
