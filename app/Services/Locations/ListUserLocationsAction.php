@@ -2,15 +2,27 @@
 
 namespace App\Services\Locations;
 
+use App\Models\Location;
 use App\Models\User;
+use App\Services\Concerns\AppliesOrganizationUnitFilters;
 use Illuminate\Database\Eloquent\Collection;
 
 class ListUserLocationsAction
 {
-    public function execute(User $user): Collection
+    use AppliesOrganizationUnitFilters;
+
+    /**
+     * @param  array{organization_unit_id?: int|null, trashed?: string|null}  $filters
+     */
+    public function execute(User $user, array $filters = []): Collection
     {
-        return $user->locations()
-            ->withCount('attendances')
-            ->get();
+        $query = $this->applyOrganizationVisibility(
+            Location::query()->withCount('attendances'),
+            $user,
+            $filters
+        );
+        $query = $this->applyTrashedFilter($query, $user, $filters['trashed'] ?? null);
+
+        return $query->get();
     }
 }

@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -20,7 +21,10 @@ class LocationFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory(),
+            'organization_unit_id' => OrganizationUnit::factory(),
+            'user_id' => fn (array $attributes) => User::factory()->create([
+                'organization_unit_id' => $attributes['organization_unit_id'],
+            ])->id,
             'name' => fake()->company().' '.fake()->randomElement(['Office', 'Branch', 'Warehouse', 'Store']),
             'address' => fake()->streetAddress(),
             'city' => fake()->city(),

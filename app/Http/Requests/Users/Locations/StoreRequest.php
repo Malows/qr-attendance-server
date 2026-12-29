@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Users\Locations;
 
+use App\Http\Requests\Concerns\AuthorizesOrganizationUnitAssignment;
 use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\Location;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -9,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreRequest extends FormRequest
 {
-    use HasLocalizedValidation;
+    use AuthorizesOrganizationUnitAssignment, HasLocalizedValidation;
 
     protected function validationKey(): string
     {
@@ -21,7 +22,7 @@ class StoreRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('create', Location::class);
+        return $this->authorizeOrganizationUnitAssignment(Location::class);
     }
 
     /**
@@ -32,6 +33,7 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...$this->organizationUnitAssignmentRules(),
             'name' => 'required|string|max:255',
             'address' => 'nullable|string|max:500',
             'city' => 'nullable|string|max:255',

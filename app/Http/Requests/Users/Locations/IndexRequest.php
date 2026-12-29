@@ -2,18 +2,21 @@
 
 namespace App\Http\Requests\Users\Locations;
 
+use App\Http\Requests\Concerns\HandlesListFilters;
 use App\Models\Location;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class IndexRequest extends FormRequest
 {
+    use HandlesListFilters;
+
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        return $this->user()->can('viewAny', Location::class);
+        return $this->user()->can('viewAny', Location::class) && $this->authorizeListFilters();
     }
 
     /**
@@ -23,8 +26,6 @@ class IndexRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            // No filters for now, but can be extended
-        ];
+        return $this->listFilterRules();
     }
 }

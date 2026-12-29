@@ -4,6 +4,7 @@ use App\Http\Controllers\Users\AttendanceController;
 use App\Http\Controllers\Users\AuthController;
 use App\Http\Controllers\Users\EmployeeController;
 use App\Http\Controllers\Users\LocationController;
+use App\Http\Controllers\Users\OrganizationUnitController;
 use App\Http\Controllers\Users\RoleController;
 use App\Http\Controllers\Users\UserController;
 use Illuminate\Support\Facades\Route;
@@ -20,14 +21,14 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('/auth')->name('auth.')->group(function () {
-    Route::post('/register', [AuthController::class, 'register'])->name('register');
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login')
         ->name('login');
 
     // Protected routes - Users (Managers/Administrators)
     Route::middleware(['auth:api', 'throttle:users-api'])->group(function () {
-        Route::get('/me', [AuthController::class, 'user'])->name('me');
+        Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
+        Route::put('/profile', [AuthController::class, 'updateProfile'])->name('update-profile');
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::post('/refresh', [AuthController::class, 'refresh'])->name('refresh');
         Route::post('/update-password', [AuthController::class, 'updatePassword'])
@@ -45,10 +46,24 @@ Route::middleware(['auth:api', 'throttle:users-api'])->group(function () {
         'users' => UserController::class,
     ]);
 
+    Route::apiResource('organization-units', OrganizationUnitController::class)
+        ->parameters(['organization-units' => 'organizationUnit'])
+        ->names('organization-units');
+
     // QR code endpoint for locations
     Route::get('locations/{location}/qr', [LocationController::class, 'qr'])
         ->middleware('can:view,location')
         ->name('locations.qr');
+
+    // Restore and force delete locations (soft deletes)
+    Route::post('locations/{id}/restore', [LocationController::class, 'restore'])->name('locations.restore');
+    Route::delete('locations/{id}/force', [LocationController::class, 'forceDestroy'])
+        ->name('locations.force-delete');
+
+    // Restore and force delete employees (soft deletes)
+    Route::post('employees/{id}/restore', [EmployeeController::class, 'restore'])->name('employees.restore');
+    Route::delete('employees/{id}/force', [EmployeeController::class, 'forceDestroy'])
+        ->name('employees.force-delete');
 
     // Reset employee password (Administrators and Managers only)
     Route::post('employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword'])
@@ -58,6 +73,12 @@ Route::middleware(['auth:api', 'throttle:users-api'])->group(function () {
     Route::post('users/{id}/restore', [UserController::class, 'restore'])->name('users.restore');
     Route::delete('users/{id}/force', [UserController::class, 'forceDestroy'])
         ->name('users.force-delete');
+
+    // Restore and force delete organization units (soft deletes)
+    Route::post('organization-units/{id}/restore', [OrganizationUnitController::class, 'restore'])
+        ->name('organization-units.restore');
+    Route::delete('organization-units/{id}/force', [OrganizationUnitController::class, 'forceDestroy'])
+        ->name('organization-units.force-delete');
 });
 
 Route::middleware(['auth:api', 'throttle:users-api', 'role:administrator'])->group(function () {

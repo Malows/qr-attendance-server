@@ -3,6 +3,7 @@
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Spatie\Permission\Models\Role;
@@ -38,10 +39,19 @@ test('attendance belongs to location', function () {
     expect($attendance->location->id)->toBe($location->id);
 });
 
+test('attendance belongs to organization unit', function () {
+    $organizationUnit = OrganizationUnit::factory()->create();
+    $attendance = Attendance::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+
+    expect($attendance->organizationUnit)->toBeInstanceOf(OrganizationUnit::class);
+    expect($attendance->organizationUnit->id)->toBe($organizationUnit->id);
+});
+
 test('attendance has correct fillable attributes', function () {
     $fillable = [
         'employee_id',
         'location_id',
+        'organization_unit_id',
         'check_in',
         'check_out',
         'check_in_latitude',
@@ -74,6 +84,16 @@ test('attendance has correct casts', function () {
     foreach ($expectedCasts as $attribute => $cast) {
         expect($casts)->toHaveKey($attribute, $cast);
     }
+});
+
+test('attendance is append-only without soft deletes and logs organization unit', function () {
+    $attendance = new Attendance;
+
+    expect(method_exists($attendance, 'trashed'))->toBeFalse();
+
+    $options = $attendance->getActivitylogOptions();
+    expect($options->logAttributes)->toContain('organization_unit_id');
+    expect($options->logAttributes)->toContain('notes');
 });
 
 test('attendance check-in latitude is cast to decimal', function () {
@@ -135,14 +155,20 @@ test('attendance scope visible returns all for administrator', function () {
     expect($visibleAttendances)->toHaveCount(2);
 });
 
-test('attendance scope visible returns user employee attendances for manager', function () {
+test('attendance scope visible returns unit attendances for manager', function () {
     $manager = User::factory()->create();
     $manager->assignRole(Role::findByName('manager', 'api'));
 
-    $ownEmployee = Employee::factory()->create(['user_id' => $manager->id]);
+    $ownEmployee = Employee::factory()->create([
+        'user_id' => $manager->id,
+        'organization_unit_id' => $manager->organization_unit_id,
+    ]);
     $otherEmployee = Employee::factory()->create();
 
-    $ownAttendance = Attendance::factory()->create(['employee_id' => $ownEmployee->id]);
+    $ownAttendance = Attendance::factory()->create([
+        'employee_id' => $ownEmployee->id,
+        'organization_unit_id' => $manager->organization_unit_id,
+    ]);
     $otherAttendance = Attendance::factory()->create(['employee_id' => $otherEmployee->id]);
 
     $visibleAttendances = Attendance::visible($manager)->get();
@@ -151,16 +177,32 @@ test('attendance scope visible returns user employee attendances for manager', f
     expect($visibleAttendances->first()->id)->toBe($ownAttendance->id);
 });
 
-test('attendance scope visible returns no attendances for other roles', function () {
+test('attendance scope visible returns unit attendances for supervisor', function () {
     $supervisor = User::factory()->create();
     $supervisor->assignRole(Role::findByName('supervisor', 'api'));
 
-    Attendance::factory()->create();
+    $employee = Employee::factory()->create([
+        'organization_unit_id' => $supervisor->organization_unit_id,
+    ]);
+    $ownAttendance = Attendance::factory()->create([
+        'employee_id' => $employee->id,
+        'organization_unit_id' => $supervisor->organization_unit_id,
+    ]);
     Attendance::factory()->create();
 
     $visibleAttendances = Attendance::visible($supervisor)->get();
 
-    expect($visibleAttendances)->toHaveCount(0);
+    expect($visibleAttendances)->toHaveCount(1);
+    expect($visibleAttendances->first()->id)->toBe($ownAttendance->id);
+});
+
+test('attendance scope visible returns empty for user without organization unit', function () {
+    $supervisor = User::factory()->create(['organization_unit_id' => null]);
+    $supervisor->assignRole(Role::findByName('supervisor', 'api'));
+
+    Attendance::factory()->create();
+
+    expect(Attendance::visible($supervisor)->get())->toHaveCount(0);
 });
 
 test('attendance can have null check_out for open attendance', function () {
@@ -188,12 +230,14 @@ test('attendance timestamps are automatically managed', function () {
 });
 
 test('attendance can be created with all fillable attributes', function () {
-    $employee = Employee::factory()->create();
-    $location = Location::factory()->create();
+    $organizationUnit = OrganizationUnit::factory()->create();
+    $employee = Employee::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+    $location = Location::factory()->create(['organization_unit_id' => $organizationUnit->id]);
 
     $attendanceData = [
         'employee_id' => $employee->id,
         'location_id' => $location->id,
+        'organization_unit_id' => $organizationUnit->id,
         'check_in' => '2023-01-15 09:00:00',
         'check_out' => '2023-01-15 17:00:00',
         'check_in_latitude' => 40.7128,
@@ -207,6 +251,7 @@ test('attendance can be created with all fillable attributes', function () {
 
     expect($attendance->employee_id)->toBe($employee->id);
     expect($attendance->location_id)->toBe($location->id);
+    expect($attendance->organization_unit_id)->toBe($organizationUnit->id);
     expect($attendance->check_in->format('Y-m-d H:i:s'))->toBe('2023-01-15 09:00:00');
     expect($attendance->check_out->format('Y-m-d H:i:s'))->toBe('2023-01-15 17:00:00');
     expect($attendance->check_in_latitude)->toBe('40.7128000'); // Decimal cast returns string

@@ -6,34 +6,23 @@ use App\DTOs\Auth\AuthPayload;
 use App\DTOs\Auth\AuthTokenData;
 use App\DTOs\Auth\LoginData;
 use App\DTOs\Auth\RefreshTokenData;
-use App\DTOs\Auth\RegisterUserData;
 use App\DTOs\Auth\UpdatePasswordData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RefreshTokenRequest;
-use App\Http\Requests\Users\RegisterRequest;
 use App\Http\Requests\Users\UpdatePasswordRequest;
+use App\Http\Requests\Users\UpdateProfileRequest;
 use App\Http\Resources\Auth\AuthPayloadResource;
 use App\Http\Resources\User\UserResource;
 use App\Services\Auth\AuthenticateUserAction;
 use App\Services\Auth\LogoutAction;
 use App\Services\Auth\RefreshAccessTokenAction;
-use App\Services\Auth\RegisterUserAction;
 use App\Services\Auth\UpdatePasswordAction;
+use App\Services\Users\UpdateUserAction;
 use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
-    /**
-     * Register a new user
-     */
-    public function register(RegisterRequest $request, RegisterUserAction $action)
-    {
-        $data = $action->execute(RegisterUserData::fromArray($request->validated()));
-
-        return response()->json((new AuthPayloadResource($data))->resolve(), 201);
-    }
-
     /**
      * Login user
      */
@@ -80,11 +69,23 @@ class AuthController extends Controller
     }
 
     /**
-     * Get authenticated user
+     * Get authenticated user profile
      */
-    public function user(Request $request)
+    public function profile(Request $request)
     {
         $user = $request->user('api')->load('roles:id,name');
+
+        return response()->json((new UserResource($user))->resolve());
+    }
+
+    /**
+     * Update authenticated user profile (name and email only)
+     */
+    public function updateProfile(
+        UpdateProfileRequest $request,
+        UpdateUserAction $action
+    ) {
+        $user = $action->execute($request->user('api'), $request->validated());
 
         return response()->json((new UserResource($user))->resolve());
     }

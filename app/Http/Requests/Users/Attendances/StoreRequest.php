@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Users\Attendances;
 
+use App\Domain\Attendances\AttendanceUnitCoherence;
 use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreRequest extends FormRequest
 {
@@ -23,25 +26,28 @@ class StoreRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // Check if user has permission to create attendances
-        if (! $this->user()->can('create', Attendance::class)) {
+        $user = $this->user();
+
+        if (! $user->can('create', Attendance::class)) {
             return false;
         }
 
-        // If employee_id is provided, verify ownership
-        if ($this->has('employee_id')) {
-            $employee = Employee::find($this->input('employee_id'));
-            if ($employee && $employee->user_id !== $this->user()->id) {
-                return false;
-            }
+        if ($user->isAdministrator()) {
+            return true;
         }
 
-        // If location_id is provided, verify ownership
-        if ($this->has('location_id')) {
-            $location = Location::find($this->input('location_id'));
-            if ($location && $location->user_id !== $this->user()->id) {
-                return false;
-            }
+        if ($user->organization_unit_id === null) {
+            return false;
+        }
+
+        $employee = Employee::find($this->input('employee_id'));
+        if ($employee && (int) $employee->organization_unit_id !== (int) $user->organization_unit_id) {
+            return false;
+        }
+
+        $location = Location::find($this->input('location_id'));
+        if ($location && (int) $location->organization_unit_id !== (int) $user->organization_unit_id) {
+            return false;
         }
 
         return true;
@@ -55,8 +61,16 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employee_id' => 'required|integer|exists:employees,id',
-            'location_id' => 'required|integer|exists:locations,id',
+            'employee_id' => [
+                'required',
+                'integer',
+                Rule::exists('employees', 'id')->whereNull('deleted_at'),
+            ],
+            'location_id' => [
+                'required',
+                'integer',
+                Rule::exists('locations', 'id')->whereNull('deleted_at'),
+            ],
             'check_in' => 'required|date',
             'check_in_latitude' => 'nullable|numeric|between:-90,90',
             'check_in_longitude' => 'nullable|numeric|between:-180,180',
@@ -65,5 +79,25 @@ class StoreRequest extends FormRequest
             'check_out_longitude' => 'nullable|numeric|between:-180,180',
             'notes' => 'nullable|string|max:1000',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $employee = Employee::find($this->input('employee_id'));
+            $location = Location::find($this->input('location_id'));
+
+            if ($employee && $location) {
+                $unitCoherence = app(AttendanceUnitCoherence::class);
+
+                if (! $unitCoherence->isCoherent($employee, $location)) {
+                    $validator->errors()->add('location_id', $unitCoherence->errorMessage());
+                }
+            }
+        });
     }
 }

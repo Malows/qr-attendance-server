@@ -3,17 +3,22 @@
 namespace App\Services\Users\Queries;
 
 use App\Models\User;
+use App\Services\Concerns\AppliesOrganizationUnitFilters;
 use Illuminate\Database\Eloquent\Builder;
 
 class UserQuery
 {
+    use AppliesOrganizationUnitFilters;
+
     /**
-     * @param  array{search?: string|null, role?: string|null, sort_by?: string|null, sort_order?: string|null}  $filters
+     * @param  array{search?: string|null, role?: string|null, sort_by?: string|null, sort_order?: string|null, organization_unit_id?: int|null, trashed?: string|null}  $filters
      * @return Builder<User>
      */
-    public function build(array $filters = []): Builder
+    public function build(User $user, array $filters = []): Builder
     {
-        $query = User::query()->with(['roles:id,name']);
+        $query = $this->applyOrganizationVisibility(User::query(), $user, $filters)
+            ->with(['roles:id,name']);
+        $query = $this->applyTrashedFilter($query, $user, $filters['trashed'] ?? null);
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];

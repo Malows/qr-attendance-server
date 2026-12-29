@@ -22,6 +22,7 @@ class Employee extends Authenticatable implements OAuthenticatable
 
     protected $fillable = [
         'user_id',
+        'organization_unit_id',
         'first_name',
         'last_name',
         'email',
@@ -52,11 +53,17 @@ class Employee extends Authenticatable implements OAuthenticatable
         return $this->belongsTo(User::class);
     }
 
+    public function organizationUnit(): BelongsTo
+    {
+        return $this->belongsTo(OrganizationUnit::class);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logOnly([
                 'user_id',
+                'organization_unit_id',
                 'first_name',
                 'last_name',
                 'email',

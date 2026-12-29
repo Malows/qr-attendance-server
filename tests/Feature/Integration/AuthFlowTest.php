@@ -23,21 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('user auth flow: register, login, refresh, logout', function () {
-    $register = $this->postJson('/api/users/auth/register', [
+test('user auth flow: login, refresh, logout', function () {
+    $user = User::factory()->create([
         'name' => 'Flow User',
         'email' => 'flow@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => Hash::make('password123'),
     ]);
-
-    $register->assertStatus(201)
-        ->assertJsonStructure([
-            'user' => ['id', 'name', 'email'],
-            'access_token',
-            'refresh_token',
-            'token_type',
-        ]);
 
     $login = $this->postJson('/api/users/auth/login', [
         'username' => 'flow@example.com',
@@ -51,8 +42,6 @@ test('user auth flow: register, login, refresh, logout', function () {
             'refresh_token',
             'token_type',
         ]);
-
-    $user = User::where('email', 'flow@example.com')->firstOrFail();
 
     Passport::actingAs($user, [], 'api');
 

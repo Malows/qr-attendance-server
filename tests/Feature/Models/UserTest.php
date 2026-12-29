@@ -2,6 +2,7 @@
 
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\QueryException;
@@ -22,6 +23,7 @@ test('user has fillable attributes', function () {
         'password',
         'force_password_change',
         'email_verified_at',
+        'organization_unit_id',
     ];
 
     $user = new User;
@@ -62,6 +64,21 @@ test('user can be created with factory', function () {
     expect($user->name)->toBeString();
     expect($user->email)->toBeString();
     expect($user->force_password_change)->toBeBool();
+    expect($user->organization_unit_id)->toBeInt();
+});
+
+test('user belongs to organization unit', function () {
+    $organizationUnit = OrganizationUnit::factory()->create();
+    $user = User::factory()->create(['organization_unit_id' => $organizationUnit->id]);
+
+    expect($user->organizationUnit)->toBeInstanceOf(OrganizationUnit::class);
+    expect($user->organizationUnit->id)->toBe($organizationUnit->id);
+});
+
+test('user can have null organization unit', function () {
+    $user = User::factory()->create(['organization_unit_id' => null]);
+
+    expect($user->organizationUnit)->toBeNull();
 });
 
 test('user has many locations', function () {
@@ -163,10 +180,29 @@ test('user can check specific permissions', function () {
     // Supervisor has these permissions
     expect($user->hasPermissionTo('view-attendances', 'api'))->toBeTrue();
     expect($user->hasPermissionTo('create-attendances', 'api'))->toBeTrue();
+    expect($user->hasPermissionTo('edit-attendances', 'api'))->toBeTrue();
+    expect($user->hasPermissionTo('check-in-attendance', 'api'))->toBeTrue();
+    expect($user->hasPermissionTo('check-out-attendance', 'api'))->toBeTrue();
 
     // Supervisor doesn't have these permissions
     expect($user->hasPermissionTo('delete-attendances', 'api'))->toBeFalse();
     expect($user->hasPermissionTo('create-users', 'api'))->toBeFalse();
+    expect($user->hasPermissionTo('view-organization-units', 'api'))->toBeFalse();
+    expect($user->hasPermissionTo('view-reports', 'api'))->toBeFalse();
+});
+
+test('user role helper methods reflect assigned roles', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('administrator');
+    expect($admin->isAdministrator())->toBeTrue();
+
+    $manager = User::factory()->create();
+    $manager->assignRole('manager');
+    expect($manager->isManager())->toBeTrue();
+
+    $supervisor = User::factory()->create();
+    $supervisor->assignRole('supervisor');
+    expect($supervisor->isSupervisor())->toBeTrue();
 });
 
 test('user can be created with force_password_change true', function () {

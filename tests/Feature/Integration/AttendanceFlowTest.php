@@ -2,22 +2,29 @@
 
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Laravel\Passport\Passport;
 
 beforeEach(function () {
-    $this->user = User::factory()->create();
+    $this->organizationUnit = OrganizationUnit::factory()->create();
+    $this->user = User::factory()->create([
+        'organization_unit_id' => $this->organizationUnit->id,
+    ]);
     $this->employee = Employee::factory()->create([
         'user_id' => $this->user->id,
+        'organization_unit_id' => $this->organizationUnit->id,
         'password' => bcrypt('password123'),
     ]);
     $this->location = Location::factory()->create([
         'user_id' => $this->user->id,
+        'organization_unit_id' => $this->organizationUnit->id,
         'latitude' => 40.7128,
         'longitude' => -74.0060,
         'radius' => 100,
         'is_active' => true,
     ]);
+    $this->employee->locations()->attach($this->location->id);
 });
 
 test('employee attendance flow: check-in and check-out', function () {

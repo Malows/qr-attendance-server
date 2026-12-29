@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Users\Employees;
 
+use App\Http\Requests\Concerns\AuthorizesOrganizationUnitAssignment;
 use App\Http\Requests\Concerns\HasLocalizedValidation;
 use App\Models\Employee;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -9,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreRequest extends FormRequest
 {
-    use HasLocalizedValidation;
+    use AuthorizesOrganizationUnitAssignment, HasLocalizedValidation;
 
     protected function validationKey(): string
     {
@@ -21,7 +22,7 @@ class StoreRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('create', Employee::class);
+        return $this->authorizeOrganizationUnitAssignment(Employee::class);
     }
 
     /**
@@ -32,6 +33,7 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...$this->organizationUnitAssignmentRules(),
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'email' => 'required|email|unique:employees,email',

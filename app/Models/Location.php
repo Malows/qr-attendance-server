@@ -19,6 +19,7 @@ class Location extends Model
 
     protected $fillable = [
         'user_id',
+        'organization_unit_id',
         'name',
         'address',
         'city',
@@ -53,11 +54,17 @@ class Location extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function organizationUnit(): BelongsTo
+    {
+        return $this->belongsTo(OrganizationUnit::class);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logOnly([
                 'user_id',
+                'organization_unit_id',
                 'name',
                 'address',
                 'city',

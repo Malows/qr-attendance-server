@@ -35,7 +35,10 @@ class AttendanceController extends Controller
     {
         $validated = $request->validated();
 
-        $attendance = $action->execute(CreateAttendanceData::fromArray($validated));
+        $attendance = $action->execute(
+            $request->user(),
+            CreateAttendanceData::fromArray($validated)
+        );
 
         return response()->json((new AttendanceResource($attendance))->resolve(), 201);
     }
@@ -57,7 +60,11 @@ class AttendanceController extends Controller
     {
         $validated = $request->validated();
 
-        $attendance = $action->execute($attendance, UpdateAttendanceData::fromArray($validated));
+        $attendance = $action->execute(
+            $request->user(),
+            $attendance,
+            UpdateAttendanceData::fromArray($validated)
+        );
 
         return response()->json((new AttendanceResource($attendance))->resolve());
     }

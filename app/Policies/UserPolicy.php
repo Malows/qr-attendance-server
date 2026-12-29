@@ -11,7 +11,7 @@ class UserPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $this->hasPermission($user, 'view-users');
+        return $user->isAdministrator();
     }
 
     /**
@@ -19,7 +19,7 @@ class UserPolicy extends BasePolicy
      */
     public function view(User $user, User $model): bool
     {
-        return $user->id === $model->id || $this->hasPermission($user, 'view-users');
+        return $user->isAdministrator();
     }
 
     /**
@@ -27,7 +27,7 @@ class UserPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $this->hasPermission($user, 'create-users');
+        return $user->isAdministrator();
     }
 
     /**
@@ -35,7 +35,7 @@ class UserPolicy extends BasePolicy
      */
     public function update(User $user, User $model): bool
     {
-        return $user->id === $model->id || $this->hasPermission($user, 'edit-users');
+        return $user->isAdministrator();
     }
 
     /**
@@ -43,7 +43,7 @@ class UserPolicy extends BasePolicy
      */
     public function delete(User $user, User $model): bool
     {
-        return $user->id !== $model->id && $this->hasPermission($user, 'delete-users');
+        return $user->isAdministrator() && $user->id !== $model->id;
     }
 
     /**
@@ -51,7 +51,7 @@ class UserPolicy extends BasePolicy
      */
     public function restore(User $user, User $model): bool
     {
-        return $this->hasPermission($user, 'delete-users');
+        return $user->isAdministrator();
     }
 
     /**
@@ -59,7 +59,7 @@ class UserPolicy extends BasePolicy
      */
     public function forceDelete(User $user, User $model): bool
     {
-        return $user->id !== $model->id && $this->hasPermission($user, 'delete-users');
+        return $user->isAdministrator() && $user->id !== $model->id;
     }
 
     /**

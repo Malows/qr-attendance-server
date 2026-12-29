@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
@@ -31,8 +32,9 @@ beforeEach(function () {
     Role::create(['name' => 'supervisor', 'guard_name' => 'api']);
 
     // Create admin user
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->create(['organization_unit_id' => null]);
     $this->admin->assignRole($adminRole);
+    $this->organizationUnit = OrganizationUnit::factory()->create();
 });
 
 test('admin can list all users', function () {
@@ -85,6 +87,7 @@ test('admin can create a new user', function () {
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'role' => 'supervisor',
+            'organization_unit_id' => $this->organizationUnit->id,
         ]);
 
     $response->assertStatus(201)
@@ -96,6 +99,7 @@ test('admin can create a new user', function () {
     $user = User::where('email', 'newuser@example.com')->first();
     expect($user)->not->toBeNull();
     expect($user->hasRole('supervisor'))->toBeTrue();
+    expect($user->organization_unit_id)->toBe($this->organizationUnit->id);
     expect(Hash::check('password123', $user->password))->toBeTrue();
 });
 
@@ -249,6 +253,7 @@ test('force password change flag can be set on user creation', function () {
             'email' => 'forcechange@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
+            'organization_unit_id' => $this->organizationUnit->id,
             'force_password_change' => true,
         ]);
 

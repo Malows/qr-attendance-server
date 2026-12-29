@@ -2,6 +2,7 @@
 
 namespace App\Services\Users;
 
+use App\Models\User;
 use App\Services\Users\Queries\UserQuery;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -11,8 +12,11 @@ class ListUsersAction
         private UserQuery $query
     ) {}
 
-    public function execute(array $filters): Collection
+    /**
+     * @param  array{search?: string|null, role?: string|null, sort_by?: string|null, sort_order?: string|null, organization_unit_id?: int|null, trashed?: string|null}  $filters
+     */
+    public function execute(User $user, array $filters = []): Collection
     {
-        return $this->query->build($filters)->get();
+        return $this->query->build($user, $filters)->get();
     }
 }

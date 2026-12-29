@@ -13,7 +13,7 @@ class ListUserAttendancesAction
     ) {}
 
     /**
-     * @param  array{employee_id?:int, location_id?:int, start_date?:string, end_date?:string}  $filters
+     * @param  array{employee_id?:int, location_id?:int, start_date?:string, end_date?:string, organization_unit_id?:int|null, trashed?:string|null}  $filters
      */
     public function execute(User $user, array $filters = []): Collection
     {

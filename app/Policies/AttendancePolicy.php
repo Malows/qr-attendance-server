@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Models\Attendance;
-use App\Models\Employee;
 use App\Models\User;
 
 class AttendancePolicy extends BasePolicy
@@ -21,7 +20,7 @@ class AttendancePolicy extends BasePolicy
      */
     public function view(User $user, Attendance $attendance): bool
     {
-        return $this->canAccessResource($user, 'view-attendances', $this->ownerId($attendance));
+        return $this->canAccessResource($user, 'view-attendances', $attendance->organization_unit_id);
     }
 
     /**
@@ -37,7 +36,7 @@ class AttendancePolicy extends BasePolicy
      */
     public function update(User $user, Attendance $attendance): bool
     {
-        return $this->canAccessResource($user, 'edit-attendances', $this->ownerId($attendance));
+        return $this->canAccessResource($user, 'edit-attendances', $attendance->organization_unit_id);
     }
 
     /**
@@ -45,7 +44,7 @@ class AttendancePolicy extends BasePolicy
      */
     public function delete(User $user, Attendance $attendance): bool
     {
-        return $this->canAccessResource($user, 'delete-attendances', $this->ownerId($attendance));
+        return $this->canAccessResource($user, 'delete-attendances', $attendance->organization_unit_id);
     }
 
     /**
@@ -62,13 +61,5 @@ class AttendancePolicy extends BasePolicy
     public function forceDelete(User $user, Attendance $attendance): bool
     {
         return $user->isAdministrator();
-    }
-
-    private function ownerId(Attendance $attendance): int
-    {
-        /** @var Employee $employee */
-        $employee = $attendance->employee;
-
-        return $employee->user_id;
     }
 }

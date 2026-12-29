@@ -3,8 +3,10 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Concerns\VisibleToUser;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -18,7 +20,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, LogsActivity, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasRoles, LogsActivity, Notifiable, SoftDeletes, VisibleToUser;
 
     protected $guard_name = 'api';
 
@@ -33,6 +35,7 @@ class User extends Authenticatable implements OAuthenticatable
         'password',
         'force_password_change',
         'email_verified_at',
+        'organization_unit_id',
     ];
 
     /**
@@ -46,6 +49,11 @@ class User extends Authenticatable implements OAuthenticatable
         'two_factor_secret',
         'two_factor_recovery_codes',
     ];
+
+    public function organizationUnit(): BelongsTo
+    {
+        return $this->belongsTo(OrganizationUnit::class);
+    }
 
     public function locations(): HasMany
     {
@@ -67,6 +75,11 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->hasRole('manager', 'api');
     }
 
+    public function isSupervisor(): bool
+    {
+        return $this->hasRole('supervisor', 'api');
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -75,6 +88,7 @@ class User extends Authenticatable implements OAuthenticatable
                 'email',
                 'force_password_change',
                 'email_verified_at',
+                'organization_unit_id',
             ])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();

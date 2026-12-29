@@ -5,10 +5,12 @@ namespace App\Providers;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Policies\AttendancePolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\LocationPolicy;
+use App\Policies\OrganizationUnitPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +28,7 @@ class AuthServiceProvider extends ServiceProvider
         Employee::class => EmployeePolicy::class,
         Location::class => LocationPolicy::class,
         Attendance::class => AttendancePolicy::class,
+        OrganizationUnit::class => OrganizationUnitPolicy::class,
     ];
 
     /**

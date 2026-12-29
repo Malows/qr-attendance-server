@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Employee;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Passport\Passport;
@@ -9,8 +10,9 @@ use Spatie\Permission\Models\Role;
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
 
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->create(['organization_unit_id' => null]);
     $this->admin->assignRole(Role::findByName('administrator', 'api'));
+    $this->organizationUnit = OrganizationUnit::factory()->create();
 });
 
 test('admin can list all employees', function () {
@@ -28,6 +30,7 @@ test('admin can list all employees', function () {
 
 test('admin can create an employee', function () {
     $employeeData = [
+        'organization_unit_id' => $this->organizationUnit->id,
         'first_name' => 'John',
         'last_name' => 'Doe',
         'email' => 'john.doe@example.com',
@@ -53,6 +56,7 @@ test('admin can create an employee', function () {
     $this->assertDatabaseHas('employees', [
         'email' => 'john.doe@example.com',
         'employee_code' => 'EMP001',
+        'organization_unit_id' => $this->organizationUnit->id,
     ]);
 });
 

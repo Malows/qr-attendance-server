@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\VisibleToUser;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +16,7 @@ class Attendance extends Model
     protected $fillable = [
         'employee_id',
         'location_id',
+        'organization_unit_id',
         'check_in',
         'check_out',
         'check_in_latitude',
@@ -42,12 +42,18 @@ class Attendance extends Model
         return $this->belongsTo(Employee::class);
     }
 
+    public function organizationUnit(): BelongsTo
+    {
+        return $this->belongsTo(OrganizationUnit::class);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logOnly([
                 'employee_id',
                 'location_id',
+                'organization_unit_id',
                 'check_in',
                 'check_out',
                 'check_in_latitude',
@@ -73,12 +79,5 @@ class Attendance extends Model
         }
 
         return $this->check_in->diffInHours($this->check_out, true);
-    }
-
-    protected function applyManagerVisibility(Builder $query, User $user): Builder
-    {
-        return $query->whereHas('employee', function (Builder $employeeQuery) use ($user): void {
-            $employeeQuery->where('user_id', $user->id);
-        });
     }
 }

@@ -18,6 +18,7 @@ class LocationResource extends JsonResource
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
+            'organization_unit_id' => $this->organization_unit_id,
             'name' => $this->name,
             'address' => $this->address,
             'city' => $this->city,

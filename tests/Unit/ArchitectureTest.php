@@ -19,6 +19,7 @@ arch('actions expose an execute method')
         'App\Services\Attendances\Queries',
         'App\Services\Audit\ActivityLogger',
         'App\Services\Auth\Concerns',
+        'App\Services\Concerns',
         'App\Services\Auth\LoginTokenIssuer',
         'App\Services\Auth\TestingLoginTokenIssuer',
         'App\Services\Employees\Queries',

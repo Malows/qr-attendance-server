@@ -2,6 +2,8 @@
 
 use App\Models\Attendance;
 use App\Models\Employee;
+use App\Models\Location;
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Policies\AttendancePolicy;
 use Spatie\Permission\Models\Role;
@@ -11,119 +13,81 @@ beforeEach(function () {
 
     $this->policy = new AttendancePolicy;
 
-    // Create test users with different roles
-    $this->adminUser = User::factory()->create();
-    $adminRole = Role::findByName('administrator', 'api');
-    $this->adminUser->assignRole($adminRole);
+    $this->unitA = OrganizationUnit::factory()->create();
+    $this->unitB = OrganizationUnit::factory()->create();
 
-    $this->supervisorUser = User::factory()->create();
-    $supervisorRole = Role::findByName('supervisor', 'api');
-    $this->supervisorUser->assignRole($supervisorRole);
+    $this->adminUser = User::factory()->create(['organization_unit_id' => null]);
+    $this->adminUser->assignRole(Role::findByName('administrator', 'api'));
 
-    $this->regularUser = User::factory()->create();
-    $regularRole = Role::findByName('supervisor', 'api'); // Default role for users
-    $this->regularUser->assignRole($regularRole);
+    $this->managerA = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $this->managerA->assignRole(Role::findByName('manager', 'api'));
 
-    // Create employees
-    $this->ownEmployee = Employee::factory()->create(['user_id' => $this->regularUser->id]);
-    $this->otherEmployee = Employee::factory()->create(['user_id' => $this->supervisorUser->id]);
+    $this->supervisorA = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $this->supervisorA->assignRole(Role::findByName('supervisor', 'api'));
 
-    // Create attendances
-    $this->ownAttendance = Attendance::factory()->create(['employee_id' => $this->ownEmployee->id]);
-    $this->otherAttendance = Attendance::factory()->create(['employee_id' => $this->otherEmployee->id]);
+    $this->userWithoutRole = User::factory()->create(['organization_unit_id' => $this->unitA->id]);
+
+    $employeeA = Employee::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $locationA = Location::factory()->create(['organization_unit_id' => $this->unitA->id]);
+    $this->attendanceA = Attendance::factory()->create([
+        'employee_id' => $employeeA->id,
+        'location_id' => $locationA->id,
+        'organization_unit_id' => $this->unitA->id,
+    ]);
+
+    $employeeB = Employee::factory()->create(['organization_unit_id' => $this->unitB->id]);
+    $locationB = Location::factory()->create(['organization_unit_id' => $this->unitB->id]);
+    $this->attendanceB = Attendance::factory()->create([
+        'employee_id' => $employeeB->id,
+        'location_id' => $locationB->id,
+        'organization_unit_id' => $this->unitB->id,
+    ]);
 });
 
-test('viewAny allows users with view-attendances permission', function () {
+test('viewAny follows permissions and role matrix', function () {
     expect($this->policy->viewAny($this->adminUser))->toBeTrue();
-    expect($this->policy->viewAny($this->supervisorUser))->toBeTrue();
+    expect($this->policy->viewAny($this->managerA))->toBeTrue();
+    expect($this->policy->viewAny($this->supervisorA))->toBeTrue();
+    expect($this->policy->viewAny($this->userWithoutRole))->toBeFalse();
 });
 
-test('viewAny denies users without view-attendances permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->viewAny($userWithoutPermission))->toBeFalse();
+test('view allows same unit and admin but denies cross-unit', function () {
+    expect($this->policy->view($this->adminUser, $this->attendanceB))->toBeTrue();
+    expect($this->policy->view($this->managerA, $this->attendanceA))->toBeTrue();
+    expect($this->policy->view($this->supervisorA, $this->attendanceA))->toBeTrue();
+    expect($this->policy->view($this->managerA, $this->attendanceB))->toBeFalse();
+    expect($this->policy->view($this->supervisorA, $this->attendanceB))->toBeFalse();
+    expect($this->policy->view($this->userWithoutRole, $this->attendanceA))->toBeFalse();
 });
 
-test('view allows admin to see any attendance', function () {
-    expect($this->policy->view($this->adminUser, $this->ownAttendance))->toBeTrue();
-    expect($this->policy->view($this->adminUser, $this->otherAttendance))->toBeTrue();
-});
-
-test('view allows user to see their own attendance', function () {
-    expect($this->policy->view($this->regularUser, $this->ownAttendance))->toBeTrue();
-});
-
-test('view denies user from seeing other users attendance', function () {
-    expect($this->policy->view($this->regularUser, $this->otherAttendance))->toBeFalse();
-});
-
-test('view denies user without view-attendances permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->view($userWithoutPermission, $this->ownAttendance))->toBeFalse();
-});
-
-test('create allows users with create-attendances permission', function () {
+test('create allows admin manager and supervisor', function () {
     expect($this->policy->create($this->adminUser))->toBeTrue();
-    expect($this->policy->create($this->supervisorUser))->toBeTrue();
+    expect($this->policy->create($this->managerA))->toBeTrue();
+    expect($this->policy->create($this->supervisorA))->toBeTrue();
+    expect($this->policy->create($this->userWithoutRole))->toBeFalse();
 });
 
-test('create denies users without create-attendances permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->create($userWithoutPermission))->toBeFalse();
+test('update allows full edit for manager and supervisor same unit', function () {
+    expect($this->policy->update($this->adminUser, $this->attendanceB))->toBeTrue();
+    expect($this->policy->update($this->managerA, $this->attendanceA))->toBeTrue();
+    expect($this->policy->update($this->supervisorA, $this->attendanceA))->toBeTrue();
+    expect($this->policy->update($this->managerA, $this->attendanceB))->toBeFalse();
+    expect($this->policy->update($this->supervisorA, $this->attendanceB))->toBeFalse();
 });
 
-test('update allows admin to edit any attendance', function () {
-    expect($this->policy->update($this->adminUser, $this->ownAttendance))->toBeTrue();
-    expect($this->policy->update($this->adminUser, $this->otherAttendance))->toBeTrue();
+test('delete allows manager and admin but denies supervisor', function () {
+    expect($this->policy->delete($this->adminUser, $this->attendanceB))->toBeTrue();
+    expect($this->policy->delete($this->managerA, $this->attendanceA))->toBeTrue();
+    expect($this->policy->delete($this->supervisorA, $this->attendanceA))->toBeFalse();
+    expect($this->policy->delete($this->managerA, $this->attendanceB))->toBeFalse();
 });
 
-test('update allows user to edit their own attendance', function () {
-    expect($this->policy->update($this->regularUser, $this->ownAttendance))->toBeTrue();
-});
+test('restore and forceDelete are administrator only', function () {
+    expect($this->policy->restore($this->adminUser, $this->attendanceA))->toBeTrue();
+    expect($this->policy->forceDelete($this->adminUser, $this->attendanceA))->toBeTrue();
 
-test('update denies user from editing other users attendance', function () {
-    expect($this->policy->update($this->regularUser, $this->otherAttendance))->toBeFalse();
-});
-
-test('update denies user without edit-attendances permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->update($userWithoutPermission, $this->ownAttendance))->toBeFalse();
-});
-
-test('delete allows admin to delete any attendance', function () {
-    expect($this->policy->delete($this->adminUser, $this->ownAttendance))->toBeTrue();
-    expect($this->policy->delete($this->adminUser, $this->otherAttendance))->toBeTrue();
-});
-
-test('delete denies supervisor even for their own attendance', function () {
-    expect($this->policy->delete($this->regularUser, $this->ownAttendance))->toBeFalse();
-});
-
-test('delete denies user from deleting other users attendance', function () {
-    expect($this->policy->delete($this->regularUser, $this->otherAttendance))->toBeFalse();
-});
-
-test('delete denies user without delete-attendances permission', function () {
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->delete($userWithoutPermission, $this->ownAttendance))->toBeFalse();
-});
-
-test('restore only allows admins with delete-attendances permission', function () {
-    expect($this->policy->restore($this->adminUser, $this->ownAttendance))->toBeTrue();
-    expect($this->policy->restore($this->supervisorUser, $this->ownAttendance))->toBeFalse();
-
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->restore($userWithoutPermission, $this->ownAttendance))->toBeFalse();
-});
-
-test('admin can restore and force delete any attendance', function () {
-    expect($this->policy->restore($this->adminUser, $this->otherAttendance))->toBeTrue();
-    expect($this->policy->forceDelete($this->adminUser, $this->otherAttendance))->toBeTrue();
-});
-
-test('forceDelete only allows admins with delete-attendances permission', function () {
-    expect($this->policy->forceDelete($this->adminUser, $this->ownAttendance))->toBeTrue();
-    expect($this->policy->forceDelete($this->supervisorUser, $this->ownAttendance))->toBeFalse();
-
-    $userWithoutPermission = User::factory()->create();
-    expect($this->policy->forceDelete($userWithoutPermission, $this->ownAttendance))->toBeFalse();
+    expect($this->policy->restore($this->managerA, $this->attendanceA))->toBeFalse();
+    expect($this->policy->forceDelete($this->managerA, $this->attendanceA))->toBeFalse();
+    expect($this->policy->restore($this->supervisorA, $this->attendanceA))->toBeFalse();
+    expect($this->policy->forceDelete($this->supervisorA, $this->attendanceA))->toBeFalse();
 });

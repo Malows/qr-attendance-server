@@ -10,10 +10,13 @@ use App\Http\Resources\Location\LocationResource;
 use App\Models\Location;
 use App\Services\Locations\CreateLocationAction;
 use App\Services\Locations\DeleteLocationAction;
+use App\Services\Locations\ForceDeleteLocationAction;
 use App\Services\Locations\ListUserLocationsAction;
+use App\Services\Locations\RestoreLocationAction;
 use App\Services\Locations\ShowLocationDetailsAction;
 use App\Services\Locations\ShowLocationQrAction;
 use App\Services\Locations\UpdateLocationAction;
+use Illuminate\Http\Request;
 
 class LocationController extends Controller
 {
@@ -22,7 +25,7 @@ class LocationController extends Controller
      */
     public function index(IndexRequest $request, ListUserLocationsAction $action)
     {
-        $locations = $action->execute($request->user());
+        $locations = $action->execute($request->user(), $request->validated());
 
         return response()->json(LocationResource::collection($locations)->resolve());
     }
@@ -83,5 +86,36 @@ class LocationController extends Controller
         $this->authorize('view', $location);
 
         return $action->execute($location);
+    }
+
+    /**
+     * Restore a soft-deleted location.
+     */
+    public function restore(Request $request, int $id, RestoreLocationAction $action)
+    {
+        $location = Location::withTrashed()->findOrFail($id);
+        $this->authorize('restore', $location);
+
+        $restoredLocation = $action->execute($location);
+
+        return response()->json([
+            'location' => (new LocationResource($restoredLocation))->resolve(),
+            'message' => __('messages.location.restored'),
+        ]);
+    }
+
+    /**
+     * Permanently delete a location.
+     */
+    public function forceDestroy(Request $request, int $id, ForceDeleteLocationAction $action)
+    {
+        $location = Location::withTrashed()->findOrFail($id);
+        $this->authorize('forceDelete', $location);
+
+        $action->execute($location);
+
+        return response()->json([
+            'message' => __('messages.location.permanently_deleted'),
+        ]);
     }
 }

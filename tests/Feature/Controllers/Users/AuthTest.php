@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\OrganizationUnit;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Passport\Passport;
@@ -7,10 +8,11 @@ use Laravel\Passport\Passport;
 beforeEach(function () {
     $this->routes = [
         'login' => '/api/users/auth/login',
-        'me' => '/api/users/auth/me',
+        'profile' => '/api/users/auth/profile',
         'logout' => '/api/users/auth/logout',
         'refresh' => '/api/users/auth/refresh',
         'register' => '/api/users/auth/register',
+        'updatePassword' => '/api/users/auth/update-password',
     ];
 
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
@@ -24,7 +26,7 @@ beforeEach(function () {
     ]);
 });
 
-test('user can register with valid data', function () {
+test('public registration endpoint is not exposed', function () {
     $response = $this->postJson($this->routes['register'], [
         'name' => 'Test User',
         'email' => 'test@example.com',
@@ -32,43 +34,11 @@ test('user can register with valid data', function () {
         'password_confirmation' => 'password123',
     ]);
 
-    $response->assertStatus(201)
-        ->assertJsonStructure([
-            'user' => ['id', 'name', 'email'],
-            'access_token',
-            'refresh_token',
-            'token_type',
-        ]);
+    $response->assertStatus(404);
 
-    $this->assertDatabaseHas('users', [
+    $this->assertDatabaseMissing('users', [
         'email' => 'test@example.com',
     ]);
-});
-
-test('user cannot register with invalid email', function () {
-    $response = $this->postJson($this->routes['register'], [
-        'name' => 'Test User',
-        'email' => 'invalid-email',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
-    ]);
-
-    $response->assertStatus(422)
-        ->assertJsonValidationErrors(['email']);
-});
-
-test('user cannot register with duplicate email', function () {
-    User::factory()->create(['email' => 'test@example.com']);
-
-    $response = $this->postJson($this->routes['register'], [
-        'name' => 'Test User',
-        'email' => 'test@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
-    ]);
-
-    $response->assertStatus(422)
-        ->assertJsonValidationErrors(['email']);
 });
 
 test('user can login with valid credentials', function () {
@@ -111,19 +81,80 @@ test('authenticated user can get their profile', function () {
 
     Passport::actingAs($user, [], 'api');
 
-    $response = $this->getJson($this->routes['me']);
+    $response = $this->getJson($this->routes['profile']);
 
     $response->assertStatus(200)
         ->assertJson([
             'id' => $user->id,
             'email' => $user->email,
+            'organization_unit_id' => $user->organization_unit_id,
         ]);
 });
 
 test('unauthenticated user cannot access protected routes', function () {
-    $response = $this->getJson($this->routes['me']);
+    $response = $this->getJson($this->routes['profile']);
 
     $response->assertStatus(401);
+});
+
+test('authenticated user can update own profile name and email', function () {
+    $user = User::factory()->create([
+        'name' => 'Original Name',
+        'email' => 'original@example.com',
+    ]);
+
+    Passport::actingAs($user, [], 'api');
+
+    $response = $this->putJson($this->routes['profile'], [
+        'name' => 'Updated Name',
+        'email' => 'updated@example.com',
+    ]);
+
+    $response->assertStatus(200)
+        ->assertJson([
+            'id' => $user->id,
+            'name' => 'Updated Name',
+            'email' => 'updated@example.com',
+        ]);
+
+    $user->refresh();
+    expect($user->name)->toBe('Updated Name');
+    expect($user->email)->toBe('updated@example.com');
+});
+
+test('profile update ignores protected fields', function () {
+    $originalUnit = OrganizationUnit::factory()->create();
+    $otherUnit = OrganizationUnit::factory()->create();
+    $user = User::factory()->create([
+        'organization_unit_id' => $originalUnit->id,
+        'force_password_change' => false,
+    ]);
+    $user->assignRole('supervisor');
+
+    Passport::actingAs($user, [], 'api');
+
+    $response = $this->putJson($this->routes['profile'], [
+        'name' => 'Safe Name',
+        'organization_unit_id' => $otherUnit->id,
+        'role' => 'administrator',
+        'force_password_change' => true,
+    ]);
+
+    $response->assertStatus(200);
+
+    $user->refresh();
+    expect($user->name)->toBe('Safe Name');
+    expect($user->organization_unit_id)->toBe($originalUnit->id);
+    expect($user->force_password_change)->toBeFalse();
+    expect($user->hasRole('supervisor', 'api'))->toBeTrue();
+    expect($user->hasRole('administrator', 'api'))->toBeFalse();
+});
+
+test('old auth me route is not exposed', function () {
+    $user = User::factory()->create();
+    Passport::actingAs($user, [], 'api');
+
+    $this->getJson('/api/users/auth/me')->assertStatus(404);
 });
 
 test('user can logout', function () {
@@ -170,32 +201,27 @@ test('refresh token requires authentication', function () {
 });
 
 test('login fails when username not found among user emails', function () {
-    // Act: Try to login with non-existent email
     $response = $this->postJson($this->routes['login'], [
         'username' => 'nonexistent@example.com',
         'password' => 'somepassword',
     ]);
 
-    // Assert: Validation error for incorrect credentials
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['username']);
 });
 
 test('user can login with force password change flag', function () {
-    // Arrange: Create user with force_password_change = true and no password
     $user = User::factory()->create([
         'email' => 'user@example.com',
         'password' => null,
         'force_password_change' => true,
     ]);
 
-    // Act: Try to login without password when force_password_change is true
     $response = $this->postJson($this->routes['login'], [
         'username' => 'user@example.com',
         'password' => '',
     ]);
 
-    // Assert: Login is successful even without password
     $response->assertStatus(200)
         ->assertJsonStructure([
             'user' => ['id', 'name', 'email'],
@@ -209,63 +235,53 @@ test('user can login with force password change flag', function () {
             'force_password_change' => true,
         ]);
 
-    // Assert: User data is correct
     $responseData = $response->json();
     expect($responseData['user']['id'])->toBe($user->id);
     expect($responseData['user']['email'])->toBe($user->email);
 });
 
 test('user can update password successfully', function () {
-    // Arrange: Create user with force_password_change = true
     $user = User::factory()->create([
         'password' => null,
         'force_password_change' => true,
     ]);
 
-    // Act: Update password
     $response = $this
         ->actingAs($user, 'api')
-        ->postJson('/api/users/auth/update-password', [
+        ->postJson($this->routes['updatePassword'], [
             'new_password' => 'newpassword123',
             'new_password_confirmation' => 'newpassword123',
         ]);
 
-    // Assert: Response is successful
     $response->assertStatus(200)
         ->assertJson([
             'message' => 'Contraseña actualizada correctamente.',
         ]);
 
-    // Assert: User password is updated and force_password_change is false
     $user->refresh();
     expect(Hash::check('newpassword123', $user->password))->toBeTrue();
     expect($user->force_password_change)->toBeFalse();
 });
 
 test('update password requires authentication', function () {
-    // Act: Try to update password without authentication
-    $response = $this->postJson('/api/users/auth/update-password', [
+    $response = $this->postJson($this->routes['updatePassword'], [
         'new_password' => 'newpassword123',
         'new_password_confirmation' => 'newpassword123',
     ]);
 
-    // Assert: Unauthorized response
     $response->assertStatus(401);
 });
 
 test('update password validates password confirmation', function () {
-    // Arrange: Create authenticated user
     $user = User::factory()->create();
 
-    // Act: Try to update password with mismatched confirmation
     $response = $this
         ->actingAs($user, 'api')
-        ->postJson('/api/users/auth/update-password', [
+        ->postJson($this->routes['updatePassword'], [
             'new_password' => 'newpassword123',
             'new_password_confirmation' => 'differentpassword',
         ]);
 
-    // Assert: Validation error
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['new_password']);
 });
