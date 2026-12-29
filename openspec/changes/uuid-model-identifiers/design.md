@@ -29,7 +29,7 @@ Ver `proposal.md - Why` y las specs `model-identifiers` y `location-qr-seed`. Ho
 
 ### Migraciones reescritas
 
-- Se modifican las migraciones existentes para usar `$table->uuid('id')->primary()` y `foreignUuid(...)` en lugar de `$table->id()` y `foreignId(...)`. Esto aplica a `users`, `organization_units`, `locations`, `employees`, `attendances`, `employee_location`, tablas de Spatie, `activity_log`, migraciones OAuth de Passport y `sessions.user_id`.
+- Se modifican las migraciones existentes para usar `$table->uuid('id')->primary()` y `foreignUuid(...)` en lugar de `$table->id()` y `foreignId(...)`. Esto aplica a `users`, `organization_units`, `locations`, `employees`, `attendances`, tablas de Spatie, `activity_log`, migraciones OAuth de Passport y `sessions.user_id`. El pivote `employee_location` usa PK compuesta `(employee_id, location_id)` con FKs UUID, sin `id` autoincremental.
 - En Passport: `oauth_auth_codes.user_id`, `oauth_access_tokens.user_id`, `oauth_device_codes.user_id` pasan a `foreignUuid`; `oauth_clients.owner` pasa a `nullableUuidMorphs`; `oauth_clients.id` ya es UUID y las PK de tokens/códigos siguen siendo strings opacos. `sessions.user_id` pasa a `foreignUuid`.
 - No se crea migración de transición ni backfill: se corre `migrate:fresh` en desarrollo y los tests usan `DatabaseMigrations` en SQLite en memoria. Rollback equivalente a recrear la base.
 - `locations.uuid` se renombra a `locations.qr_seed` (`uuid`), manteniendo la generación si está vacío (ahora en el modelo/factory) y actualizando `LocationObserver`, `ShowLocationQrAction`, `LocationResource`, `LocationFactory` y tests. `LocationObserver` sigue generando el PNG síncronamente en este change; su paso a cola queda para `location-qr-on-demand-rotation`.

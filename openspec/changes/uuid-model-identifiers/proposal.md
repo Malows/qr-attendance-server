@@ -6,7 +6,7 @@ El sistema usa IDs enteros autoincrementales en todos los modelos, incluidas ent
 
 ## What Changes
 
-- **BREAKING**: Todas las tablas de modelos Eloquent pasan a clave primaria UUID: `users`, `organization_units`, `locations`, `employees`, `attendances`, `employee_location`, `roles`, `permissions`, `activity_log` y las relaciones/pivotes asociados.
+- **BREAKING**: Todas las tablas de modelos Eloquent pasan a clave primaria UUID: `users`, `organization_units`, `locations`, `employees`, `attendances`, `roles`, `permissions`, `activity_log` y las relaciones/pivotes asociados. El pivote `employee_location` usa PK compuesta `(employee_id, location_id)` con ambas FKs UUID.
 - **BREAKING**: Todas las FKs y columnas morph que referencian modelos pasan a UUID: FKs de dominio, pivotes de Spatie, `model_has_roles.model_id` / `model_has_permissions.model_id`, `activity_log.subject_id`/`causer_id`, `oauth_auth_codes.user_id`, `oauth_access_tokens.user_id`, `oauth_device_codes.user_id`, `oauth_clients.owner_id` y `sessions.user_id`.
 - Se agrega `HasUuids` (UUIDv7) a `User`, `OrganizationUnit`, `Location`, `Employee` y `Attendance`.
 - Se crean `App\Models\Role`, `App\Models\Permission` y `App\Models\Activity` propios con UUID, configurados en `config/permission.php` y `config/activitylog.php`.
