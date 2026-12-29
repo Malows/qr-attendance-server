@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('organization_units', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
             $table->string('name');
             $table->boolean('is_active')->default(true);
             $table->timestamps();
@@ -20,26 +20,26 @@ return new class extends Migration
         });
 
         Schema::table('users', function (Blueprint $table) {
-            $table->foreignId('organization_unit_id')
+            $table->foreignUuid('organization_unit_id')
                 ->nullable()
                 ->constrained('organization_units')
                 ->cascadeOnDelete();
         });
 
         Schema::table('locations', function (Blueprint $table) {
-            $table->foreignId('organization_unit_id')
+            $table->foreignUuid('organization_unit_id')
                 ->constrained('organization_units')
                 ->cascadeOnDelete();
         });
 
         Schema::table('employees', function (Blueprint $table) {
-            $table->foreignId('organization_unit_id')
+            $table->foreignUuid('organization_unit_id')
                 ->constrained('organization_units')
                 ->cascadeOnDelete();
         });
 
         Schema::table('attendances', function (Blueprint $table) {
-            $table->foreignId('organization_unit_id')
+            $table->foreignUuid('organization_unit_id')
                 ->constrained('organization_units')
                 ->cascadeOnDelete();
         });

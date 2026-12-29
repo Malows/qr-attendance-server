@@ -32,7 +32,7 @@ class LocationFactory extends Factory
             'longitude' => fake()->longitude(),
             'description' => fake()->optional()->sentence(),
             'is_active' => fake()->boolean(90),
-            'uuid' => (string) Str::uuid(),
+            'qr_seed' => (string) Str::uuid(),
             'qrcode_path' => '',
             'qrcode_url' => '',
         ];

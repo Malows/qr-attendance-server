@@ -12,13 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('employee_location', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('employee_id')->constrained()->onDelete('cascade');
-            $table->foreignId('location_id')->constrained()->onDelete('cascade');
+            $table->foreignUuid('employee_id')->constrained()->onDelete('cascade');
+            $table->foreignUuid('location_id')->constrained()->onDelete('cascade');
             $table->timestamps();
 
-            // Unique constraint to prevent duplicate assignments
-            $table->unique(['employee_id', 'location_id']);
+            $table->primary(['employee_id', 'location_id']);
         });
     }
 
