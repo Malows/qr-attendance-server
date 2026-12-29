@@ -13,8 +13,9 @@ return new class extends Migration
     {
         Schema::create('attendances', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('employee_id')->constrained()->onDelete('cascade');
-            $table->foreignUuid('location_id')->constrained()->onDelete('cascade');
+            $table->foreignUuid('organization_unit_id')->constrained('organization_units')->cascadeOnDelete();
+            $table->foreignUuid('employee_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('location_id')->constrained()->cascadeOnDelete();
             $table->dateTime('check_in');
             $table->dateTime('check_out')->nullable();
             $table->decimal('check_in_latitude', 10, 7)->nullable();
