@@ -4,8 +4,9 @@ use App\Domain\Attendances\AttendanceUnitCoherence;
 use App\Models\Employee;
 use App\Models\Location;
 use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 test('attendance unit coherence compares organization units', function () {
     $coherence = new AttendanceUnitCoherence;
