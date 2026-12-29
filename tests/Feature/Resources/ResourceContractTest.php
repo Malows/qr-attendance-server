@@ -8,9 +8,9 @@ use App\Http\Resources\User\UserResource;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 it('serializes employees with the same contract as the legacy model output', function () {
     $employee = Employee::factory()->create();

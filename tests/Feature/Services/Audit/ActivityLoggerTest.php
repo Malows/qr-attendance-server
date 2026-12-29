@@ -1,8 +1,8 @@
 <?php
 
+use App\Models\Activity;
 use App\Models\User;
 use App\Services\Audit\ActivityLogger;
-use Spatie\Activitylog\Models\Activity;
 
 it('logs an activity with a subject and properties', function () {
     $user = User::factory()->create();

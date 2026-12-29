@@ -4,10 +4,10 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
@@ -25,7 +25,7 @@ test('location has fillable attributes', function () {
         'radius',
         'description',
         'is_active',
-        'uuid',
+        'qr_seed',
         'qrcode_path',
         'qrcode_url',
     ];

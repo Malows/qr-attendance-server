@@ -4,9 +4,10 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Carbon;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
@@ -17,8 +18,10 @@ test('attendance can be created with factory', function () {
 
     expect($attendance)->toBeInstanceOf(Attendance::class);
     expect($attendance->check_in)->toBeInstanceOf(Carbon::class);
-    expect($attendance->employee_id)->toBeInt();
-    expect($attendance->location_id)->toBeInt();
+    expect($attendance->employee_id)->toBeString();
+    expect(Str::isUuid($attendance->employee_id))->toBeTrue();
+    expect($attendance->location_id)->toBeString();
+    expect(Str::isUuid($attendance->location_id))->toBeTrue();
     expect($attendance->check_in_latitude)->toBeString(); // Decimal cast returns string
     expect($attendance->check_in_longitude)->toBeString(); // Decimal cast returns string
 });

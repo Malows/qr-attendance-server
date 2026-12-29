@@ -4,6 +4,7 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\Employees\CreateEmployeeAction;
 use App\Services\Employees\DeleteEmployeeAction;
@@ -12,7 +13,6 @@ use App\Services\Employees\Queries\EmployeesQuery;
 use App\Services\Employees\ResetEmployeePasswordAction;
 use App\Services\Employees\ShowEmployeeDetailsAction;
 use App\Services\Employees\UpdateEmployeeAction;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->adminRole = Role::create(['name' => 'administrator', 'guard_name' => 'api']);

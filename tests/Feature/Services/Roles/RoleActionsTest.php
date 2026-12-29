@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit\ActivityLogger;
 use App\Services\Roles\AssignRoleAction;
@@ -7,8 +9,6 @@ use App\Services\Roles\GivePermissionAction;
 use App\Services\Roles\RemoveRoleAction;
 use App\Services\Roles\RevokePermissionAction;
 use App\Services\Roles\SyncRolesAction;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->adminRole = Role::create(['name' => 'administrator', 'guard_name' => 'api']);
