@@ -2,8 +2,8 @@
 
 namespace App\Services\Roles;
 
+use App\Models\Role;
 use Illuminate\Database\Eloquent\Collection;
-use Spatie\Permission\Models\Role;
 
 class ListRolesAction
 {

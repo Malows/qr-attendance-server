@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 
 class ResolveOrganizationUnitForAssignment
 {
-    public function execute(User $actor, mixed $requestedUnitId = null): int
+    public function execute(User $actor, mixed $requestedUnitId = null): string
     {
         if (! $actor->isAdministrator()) {
             if ($actor->organization_unit_id === null) {
@@ -16,7 +16,7 @@ class ResolveOrganizationUnitForAssignment
                 ]);
             }
 
-            return (int) $actor->organization_unit_id;
+            return (string) $actor->organization_unit_id;
         }
 
         if ($requestedUnitId === null || $requestedUnitId === '') {
@@ -25,6 +25,6 @@ class ResolveOrganizationUnitForAssignment
             ]);
         }
 
-        return (int) $requestedUnitId;
+        return (string) $requestedUnitId;
     }
 }

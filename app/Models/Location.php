@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\VisibleToUser;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Location extends Model
 {
-    use HasFactory, LogsActivity, SoftDeletes, VisibleToUser;
+    use HasFactory, HasUuids, LogsActivity, SoftDeletes, VisibleToUser;
 
     protected $fillable = [
         'user_id',
@@ -28,7 +29,7 @@ class Location extends Model
         'radius',
         'description',
         'is_active',
-        'uuid',
+        'qr_seed',
         'qrcode_path',
         'qrcode_url',
     ];
@@ -43,8 +44,8 @@ class Location extends Model
     protected static function booted(): void
     {
         static::creating(function (Location $location): void {
-            if (empty($location->uuid)) {
-                $location->uuid = (string) Str::uuid();
+            if (empty($location->qr_seed)) {
+                $location->qr_seed = (string) Str::uuid();
             }
         });
     }
@@ -73,7 +74,7 @@ class Location extends Model
                 'radius',
                 'description',
                 'is_active',
-                'uuid',
+                'qr_seed',
                 'qrcode_path',
                 'qrcode_url',
             ])

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 trait VisibleToUser
 {
-    public function scopeVisible(Builder $query, User $user, ?int $organizationUnitId = null): Builder
+    public function scopeVisible(Builder $query, User $user, ?string $organizationUnitId = null): Builder
     {
         return app(OrganizationUnitQueryScope::class)
             ->applyVisibility($query, $user, $organizationUnitId);

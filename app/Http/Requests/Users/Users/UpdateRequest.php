@@ -50,7 +50,7 @@ class UpdateRequest extends FormRequest
             'role' => ['sometimes', 'string', Rule::in(['administrator', 'manager', 'supervisor'])],
             'organization_unit_id' => [
                 'nullable',
-                'integer',
+                'uuid',
                 Rule::exists('organization_units', 'id')->whereNull('deleted_at'),
             ],
         ];

@@ -39,12 +39,12 @@ trait AppliesOrganizationUnitFilters
     /**
      * @param  array<string, mixed>  $filters
      */
-    protected function filterOrganizationUnitId(array $filters): ?int
+    protected function filterOrganizationUnitId(array $filters): ?string
     {
         if (empty($filters['organization_unit_id'])) {
             return null;
         }
 
-        return (int) $filters['organization_unit_id'];
+        return (string) $filters['organization_unit_id'];
     }
 }

@@ -88,7 +88,7 @@ class UserController extends Controller
     /**
      * Restore a soft-deleted user.
      */
-    public function restore(Request $request, int $id, RestoreUserAction $action)
+    public function restore(Request $request, string $id, RestoreUserAction $action)
     {
         $user = User::withTrashed()->findOrFail($id);
         $this->authorize('restore', $user);
@@ -104,7 +104,7 @@ class UserController extends Controller
     /**
      * Permanently delete a user.
      */
-    public function forceDestroy(Request $request, int $id, ForceDeleteUserAction $action)
+    public function forceDestroy(Request $request, string $id, ForceDeleteUserAction $action)
     {
         $user = User::withTrashed()->findOrFail($id);
         $this->authorize('forceDelete', $user);

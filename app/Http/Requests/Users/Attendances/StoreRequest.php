@@ -41,12 +41,12 @@ class StoreRequest extends FormRequest
         }
 
         $employee = Employee::find($this->input('employee_id'));
-        if ($employee && (int) $employee->organization_unit_id !== (int) $user->organization_unit_id) {
+        if ($employee && (string) $employee->organization_unit_id !== (string) $user->organization_unit_id) {
             return false;
         }
 
         $location = Location::find($this->input('location_id'));
-        if ($location && (int) $location->organization_unit_id !== (int) $user->organization_unit_id) {
+        if ($location && (string) $location->organization_unit_id !== (string) $user->organization_unit_id) {
             return false;
         }
 
@@ -63,12 +63,12 @@ class StoreRequest extends FormRequest
         return [
             'employee_id' => [
                 'required',
-                'integer',
+                'uuid',
                 Rule::exists('employees', 'id')->whereNull('deleted_at'),
             ],
             'location_id' => [
                 'required',
-                'integer',
+                'uuid',
                 Rule::exists('locations', 'id')->whereNull('deleted_at'),
             ],
             'check_in' => 'required|date',

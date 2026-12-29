@@ -34,7 +34,7 @@ class IndexEmployeeAttendanceRequest extends FormRequest
         return [
             'start_date' => ['nullable', 'date', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date', 'date_format:Y-m-d', 'after_or_equal:start_date'],
-            'location_id' => ['nullable', 'integer', 'exists:locations,id'],
+            'location_id' => ['nullable', 'uuid', 'exists:locations,id'],
         ];
     }
 }

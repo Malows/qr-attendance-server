@@ -31,7 +31,7 @@ trait HandlesListFilters
             $requestedUnitId = $this->input('organization_unit_id');
 
             if ($requestedUnitId !== null && $requestedUnitId !== '') {
-                if ((int) $requestedUnitId !== (int) $user->organization_unit_id) {
+                if ((string) $requestedUnitId !== (string) $user->organization_unit_id) {
                     return false;
                 }
             }
@@ -48,7 +48,7 @@ trait HandlesListFilters
         return [
             'organization_unit_id' => [
                 'nullable',
-                'integer',
+                'uuid',
                 Rule::exists('organization_units', 'id')->whereNull('deleted_at'),
             ],
             'trashed' => ['nullable', 'string', Rule::in(['only', 'with'])],

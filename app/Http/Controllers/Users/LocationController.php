@@ -91,7 +91,7 @@ class LocationController extends Controller
     /**
      * Restore a soft-deleted location.
      */
-    public function restore(Request $request, int $id, RestoreLocationAction $action)
+    public function restore(Request $request, string $id, RestoreLocationAction $action)
     {
         $location = Location::withTrashed()->findOrFail($id);
         $this->authorize('restore', $location);
@@ -107,7 +107,7 @@ class LocationController extends Controller
     /**
      * Permanently delete a location.
      */
-    public function forceDestroy(Request $request, int $id, ForceDeleteLocationAction $action)
+    public function forceDestroy(Request $request, string $id, ForceDeleteLocationAction $action)
     {
         $location = Location::withTrashed()->findOrFail($id);
         $this->authorize('forceDelete', $location);

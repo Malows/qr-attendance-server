@@ -27,7 +27,7 @@ class LocationResource extends JsonResource
             'radius' => $this->radius,
             'description' => $this->description,
             'is_active' => $this->is_active,
-            'uuid' => $this->uuid,
+            'qr_seed' => $this->qr_seed,
             'qrcode_path' => $this->qrcode_path,
             'qrcode_url' => $this->qrcode_url,
             'created_at' => $this->created_at,
