@@ -4,9 +4,9 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use App\Policies\AttendancePolicy;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);

@@ -103,7 +103,7 @@ class EmployeeController extends Controller
     /**
      * Restore a soft-deleted employee.
      */
-    public function restore(Request $request, int $id, RestoreEmployeeAction $action)
+    public function restore(Request $request, string $id, RestoreEmployeeAction $action)
     {
         $employee = Employee::withTrashed()->findOrFail($id);
         $this->authorize('restore', $employee);
@@ -119,7 +119,7 @@ class EmployeeController extends Controller
     /**
      * Permanently delete an employee.
      */
-    public function forceDestroy(Request $request, int $id, ForceDeleteEmployeeAction $action)
+    public function forceDestroy(Request $request, string $id, ForceDeleteEmployeeAction $action)
     {
         $employee = Employee::withTrashed()->findOrFail($id);
         $this->authorize('forceDelete', $employee);

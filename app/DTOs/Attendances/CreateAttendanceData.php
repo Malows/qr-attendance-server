@@ -5,8 +5,8 @@ namespace App\DTOs\Attendances;
 class CreateAttendanceData
 {
     public function __construct(
-        public readonly int $employeeId,
-        public readonly int $locationId,
+        public readonly string $employeeId,
+        public readonly string $locationId,
         public readonly string $checkIn,
         public readonly ?string $checkOut = null,
         public readonly ?float $checkInLatitude = null,
@@ -22,8 +22,8 @@ class CreateAttendanceData
     public static function fromArray(array $data): self
     {
         return new self(
-            (int) $data['employee_id'],
-            (int) $data['location_id'],
+            (string) $data['employee_id'],
+            (string) $data['location_id'],
             (string) $data['check_in'],
             isset($data['check_out']) ? (string) $data['check_out'] : null,
             isset($data['check_in_latitude']) ? (float) $data['check_in_latitude'] : null,

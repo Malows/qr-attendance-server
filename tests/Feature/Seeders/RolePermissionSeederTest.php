@@ -1,8 +1,8 @@
 <?php
 
+use App\Models\Permission;
+use App\Models\Role;
 use Database\Seeders\RolePermissionSeeder;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => RolePermissionSeeder::class]);

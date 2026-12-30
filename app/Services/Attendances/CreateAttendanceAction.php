@@ -44,7 +44,7 @@ class CreateAttendanceAction
 
         if (! $actor->isAdministrator()) {
             if ($actor->organization_unit_id === null
-                || (int) $actor->organization_unit_id !== (int) $employee->organization_unit_id) {
+                || (string) $actor->organization_unit_id !== (string) $employee->organization_unit_id) {
                 throw new AuthorizationException;
             }
         }

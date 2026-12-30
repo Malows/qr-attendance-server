@@ -2,10 +2,10 @@
 
 namespace App\Services\Users;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Role;
 
 class CreateUserAction
 {

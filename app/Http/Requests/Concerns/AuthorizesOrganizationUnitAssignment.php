@@ -27,7 +27,7 @@ trait AuthorizesOrganizationUnitAssignment
 
         return $requestedUnitId === null
             || $requestedUnitId === ''
-            || (int) $requestedUnitId === (int) $user->organization_unit_id;
+            || (string) $requestedUnitId === (string) $user->organization_unit_id;
     }
 
     /**
@@ -39,7 +39,7 @@ trait AuthorizesOrganizationUnitAssignment
             'organization_unit_id' => [
                 Rule::requiredIf(fn () => $this->user()?->isAdministrator() === true),
                 'nullable',
-                'integer',
+                'uuid',
                 Rule::exists('organization_units', 'id')->whereNull('deleted_at'),
             ],
         ];

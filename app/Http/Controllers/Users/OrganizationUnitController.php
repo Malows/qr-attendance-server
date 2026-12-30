@@ -65,7 +65,7 @@ class OrganizationUnitController extends Controller
 
     public function restore(
         Request $request,
-        int $id,
+        string $id,
         RestoreOrganizationUnitAction $action
     ) {
         $organizationUnit = OrganizationUnit::withTrashed()->findOrFail($id);
@@ -81,7 +81,7 @@ class OrganizationUnitController extends Controller
 
     public function forceDestroy(
         Request $request,
-        int $id,
+        string $id,
         ForceDeleteOrganizationUnitAction $action
     ) {
         $organizationUnit = OrganizationUnit::withTrashed()->findOrFail($id);

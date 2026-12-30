@@ -15,7 +15,7 @@ class OrganizationUnitQueryScope
      * @param  Builder<TModel>  $query
      * @return Builder<TModel>
      */
-    public function applyVisibility(Builder $query, User $user, ?int $organizationUnitId = null): Builder
+    public function applyVisibility(Builder $query, User $user, ?string $organizationUnitId = null): Builder
     {
         $column = $query->getModel()->qualifyColumn('organization_unit_id');
 

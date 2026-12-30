@@ -1,13 +1,13 @@
 <?php
 
 use App\Models\OrganizationUnit;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\Users\CreateUserAction;
 use App\Services\Users\ListUsersAction;
 use App\Services\Users\Queries\UserQuery;
 use App\Services\Users\UpdateUserAction;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->adminRole = Role::create(['name' => 'administrator', 'guard_name' => 'api']);

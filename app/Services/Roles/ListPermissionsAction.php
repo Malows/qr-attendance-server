@@ -2,8 +2,8 @@
 
 namespace App\Services\Roles;
 
+use App\Models\Permission;
 use Illuminate\Database\Eloquent\Collection;
-use Spatie\Permission\Models\Permission;
 
 class ListPermissionsAction
 {

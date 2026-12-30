@@ -38,7 +38,7 @@ class CheckInRequest extends FormRequest
         return [
             'location_id' => [
                 'required',
-                'integer',
+                'uuid',
                 Rule::exists('locations', 'id')->where(function ($query) use ($employee) {
                     return $query
                         ->whereNull('deleted_at')

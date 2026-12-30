@@ -12,8 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('locations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->uuid('id')->primary();
+            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('organization_unit_id')
+                ->constrained()
+                ->cascadeOnDelete();
             $table->string('name');
             $table->string('address')->nullable();
             $table->string('city')->nullable();
@@ -22,7 +25,7 @@ return new class extends Migration
             $table->integer('radius')->default(50); // Meters
             $table->text('description')->nullable();
             $table->boolean('is_active')->default(true);
-            $table->uuid('uuid');
+            $table->uuid('qr_seed');
             $table->string('qrcode_path')->default('');
             $table->string('qrcode_url')->default('');
             $table->timestamps();

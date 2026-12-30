@@ -2,10 +2,10 @@
 
 namespace App\Http\Resources\Permission;
 
+use App\Models\Permission;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Spatie\Permission\Models\Permission;
 
 /**
  * @mixin Permission

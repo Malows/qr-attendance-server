@@ -2,10 +2,10 @@
 
 use App\Models\Employee;
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Passport\Passport;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);

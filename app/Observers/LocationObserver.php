@@ -16,8 +16,8 @@ class LocationObserver
      */
     public function created(Location $location): void
     {
-        $qrCode = QrCode::size(300)->generate($location->uuid);
-        $path = "qrs/{$location->uuid}.png";
+        $qrCode = QrCode::size(300)->generate($location->qr_seed);
+        $path = "qrs/{$location->qr_seed}.png";
 
         Storage::disk('public')->put($path, $qrCode);
 

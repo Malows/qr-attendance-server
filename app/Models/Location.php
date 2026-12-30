@@ -3,19 +3,19 @@
 namespace App\Models;
 
 use App\Models\Concerns\VisibleToUser;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 class Location extends Model
 {
-    use HasFactory, LogsActivity, SoftDeletes, VisibleToUser;
+    use HasFactory, HasUuids, LogsActivity, SoftDeletes, VisibleToUser;
 
     protected $fillable = [
         'user_id',
@@ -28,7 +28,7 @@ class Location extends Model
         'radius',
         'description',
         'is_active',
-        'uuid',
+        'qr_seed',
         'qrcode_path',
         'qrcode_url',
     ];
@@ -40,13 +40,14 @@ class Location extends Model
         'radius' => 'integer',
     ];
 
-    protected static function booted(): void
+    /**
+     * Generate both the model ID and the QR seed when they are not provided.
+     *
+     * @return array<int, string>
+     */
+    public function uniqueIds(): array
     {
-        static::creating(function (Location $location): void {
-            if (empty($location->uuid)) {
-                $location->uuid = (string) Str::uuid();
-            }
-        });
+        return [$this->getKeyName(), 'qr_seed'];
     }
 
     public function user(): BelongsTo
@@ -73,7 +74,7 @@ class Location extends Model
                 'radius',
                 'description',
                 'is_active',
-                'uuid',
+                'qr_seed',
                 'qrcode_path',
                 'qrcode_url',
             ])

@@ -34,8 +34,8 @@ class IndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employee_id' => 'nullable|integer|exists:employees,id',
-            'location_id' => 'nullable|integer|exists:locations,id',
+            'employee_id' => 'nullable|uuid|exists:employees,id',
+            'location_id' => 'nullable|uuid|exists:locations,id',
             'start_date' => 'nullable|date|date_format:Y-m-d',
             'end_date' => 'nullable|date|date_format:Y-m-d|after_or_equal:start_date',
             ...$this->listFilterRules(),

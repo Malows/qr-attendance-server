@@ -3,13 +3,14 @@
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Passport\HasApiTokens;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
 
 beforeEach(function () {
@@ -64,7 +65,8 @@ test('user can be created with factory', function () {
     expect($user->name)->toBeString();
     expect($user->email)->toBeString();
     expect($user->force_password_change)->toBeBool();
-    expect($user->organization_unit_id)->toBeInt();
+    expect($user->organization_unit_id)->toBeString();
+    expect(Str::isUuid($user->organization_unit_id))->toBeTrue();
 });
 
 test('user belongs to organization unit', function () {

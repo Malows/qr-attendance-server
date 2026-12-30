@@ -11,14 +11,14 @@ abstract class BasePolicy
         return $user->isAdministrator() || $user->hasPermissionTo($permission, 'api');
     }
 
-    protected function belongsToSameOrganizationUnit(User $user, ?int $organizationUnitId): bool
+    protected function belongsToSameOrganizationUnit(User $user, ?string $organizationUnitId): bool
     {
         return $organizationUnitId !== null
             && $user->organization_unit_id !== null
-            && (int) $user->organization_unit_id === $organizationUnitId;
+            && (string) $user->organization_unit_id === (string) $organizationUnitId;
     }
 
-    protected function canAccessResource(User $user, string $permission, ?int $organizationUnitId): bool
+    protected function canAccessResource(User $user, string $permission, ?string $organizationUnitId): bool
     {
         if ($user->isAdministrator()) {
             return true;

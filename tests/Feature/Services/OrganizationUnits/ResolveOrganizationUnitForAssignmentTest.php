@@ -1,10 +1,10 @@
 <?php
 
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\OrganizationUnits\ResolveOrganizationUnitForAssignment;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);

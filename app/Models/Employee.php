@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\VisibleToUser;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -18,7 +19,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Employee extends Authenticatable implements OAuthenticatable
 {
-    use HasApiTokens, HasFactory, LogsActivity, Notifiable, SoftDeletes, VisibleToUser;
+    use HasApiTokens, HasFactory, HasUuids, LogsActivity, Notifiable, SoftDeletes, VisibleToUser;
 
     protected $fillable = [
         'user_id',

@@ -2,10 +2,10 @@
 
 use App\Models\Location;
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
@@ -83,9 +83,10 @@ test('creating location generates QR code', function () {
 
     $location = Location::where('name', 'QR Test Office')->first();
     expect($location)->not->toBeNull();
-    expect($location->uuid)->not->toBeNull();
+    expect($location->qr_seed)->not->toBeNull();
+    expect($location->qr_seed)->not->toBe($location->id);
 
-    Storage::disk('public')->assertExists("qrs/{$location->uuid}.png");
+    Storage::disk('public')->assertExists("qrs/{$location->qr_seed}.png");
 });
 
 test('location requires name', function () {
@@ -211,7 +212,7 @@ test('returns 404 when QR file does not exist', function () {
     Storage::fake('public');
 
     $location = Location::factory()->create(['user_id' => $this->admin->id]);
-    Storage::disk('public')->delete("qrs/{$location->uuid}.png");
+    Storage::disk('public')->delete("qrs/{$location->qr_seed}.png");
 
     Passport::actingAs($this->admin, [], 'api');
 

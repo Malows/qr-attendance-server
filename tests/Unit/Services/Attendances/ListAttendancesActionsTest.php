@@ -4,11 +4,11 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\Attendances\ListEmployeeAttendancesAction;
 use App\Services\Attendances\ListUserAttendancesAction;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 uses(TestCase::class, DatabaseMigrations::class);

@@ -6,12 +6,13 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\OrganizationUnit;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\Attendances\CreateAttendanceAction;
 use App\Services\Attendances\UpdateAttendanceAction;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
@@ -25,7 +26,7 @@ beforeEach(function () {
     ]);
 });
 
-function attendanceData(int $employeeId, int $locationId): CreateAttendanceData
+function attendanceData(string $employeeId, string $locationId): CreateAttendanceData
 {
     return new CreateAttendanceData($employeeId, $locationId, now()->toDateTimeString());
 }
@@ -42,15 +43,16 @@ test('create attendance action rejects actor without create permission', functio
 test('create attendance action rejects missing employee and location', function () {
     $admin = User::factory()->create(['organization_unit_id' => null]);
     $admin->assignRole(Role::findByName('administrator', 'api'));
+    $missingId = (string) Str::uuid();
 
     expect(fn () => app(CreateAttendanceAction::class)->execute(
         $admin,
-        attendanceData(999999, $this->location->id)
+        attendanceData($missingId, $this->location->id)
     ))->toThrow(ValidationException::class);
 
     expect(fn () => app(CreateAttendanceAction::class)->execute(
         $admin,
-        attendanceData($this->employee->id, 999999)
+        attendanceData($this->employee->id, $missingId)
     ))->toThrow(ValidationException::class);
 });
 

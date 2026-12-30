@@ -10,7 +10,7 @@ class AttendanceUnitCoherence
 {
     public function isCoherent(Employee $employee, Location $location): bool
     {
-        return (int) $employee->organization_unit_id === (int) $location->organization_unit_id;
+        return (string) $employee->organization_unit_id === (string) $location->organization_unit_id;
     }
 
     public function assertCoherent(Employee $employee, Location $location): void

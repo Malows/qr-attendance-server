@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\OrganizationUnitFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ use Spatie\Activitylog\Support\LogOptions;
 class OrganizationUnit extends Model
 {
     /** @use HasFactory<OrganizationUnitFactory> */
-    use HasFactory, LogsActivity, SoftDeletes;
+    use HasFactory, HasUuids, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'name',

@@ -41,7 +41,7 @@ class StoreRequest extends FormRequest
             'organization_unit_id' => [
                 Rule::requiredIf(fn () => ($this->input('role') ?? 'supervisor') !== 'administrator'),
                 'nullable',
-                'integer',
+                'uuid',
                 Rule::exists('organization_units', 'id')->whereNull('deleted_at'),
             ],
         ];

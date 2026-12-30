@@ -2,8 +2,8 @@
 
 use App\Domain\OrganizationUnits\OrganizationUnitQueryScope;
 use App\Models\Employee;
+use App\Models\Role;
 use App\Models\User;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolePermissionSeeder']);
