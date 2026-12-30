@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -41,13 +40,14 @@ class Location extends Model
         'radius' => 'integer',
     ];
 
-    protected static function booted(): void
+    /**
+     * Generate both the model ID and the QR seed when they are not provided.
+     *
+     * @return array<int, string>
+     */
+    public function uniqueIds(): array
     {
-        static::creating(function (Location $location): void {
-            if (empty($location->qr_seed)) {
-                $location->qr_seed = (string) Str::uuid();
-            }
-        });
+        return [$this->getKeyName(), 'qr_seed'];
     }
 
     public function user(): BelongsTo

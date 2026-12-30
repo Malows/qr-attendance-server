@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('employee_location', function (Blueprint $table) {
-            $table->foreignUuid('employee_id')->constrained()->onDelete('cascade');
-            $table->foreignUuid('location_id')->constrained()->onDelete('cascade');
+            $table->foreignUuid('employee_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('location_id')->constrained()->cascadeOnDelete();
             $table->timestamps();
 
             $table->primary(['employee_id', 'location_id']);

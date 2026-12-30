@@ -25,7 +25,7 @@ Ver `proposal.md - Why` y las specs `model-identifiers` y `location-qr-seed`. Ho
 - Los modelos de dominio usan `HasUuids` (UUIDv7) directamente: `User`, `OrganizationUnit`, `Location`, `Employee`, `Attendance`.
 - Se crean modelos propios `App\Models\Role` y `App\Models\Permission` que extienden las clases de Spatie Permission y usan `HasUuids`; se configuran en `config/permission.php` (`models.role`, `models.permission`). Se mantiene la tabla de roles/permissions con ID UUID y los pivotes `role_has_permissions`, `model_has_roles`, `model_has_permissions` con `foreignUuid`/`uuid`.
 - Se crea `App\Models\Activity` extendiendo `Spatie\Activitylog\Models\Activity` con `HasUuids` y se configura `config/activitylog.php` -> `activity_model`. `activity_log.id` pasa a UUID y `subject_id`/`causer_id` a `nullableUuidMorphs`.
-- `qr_seed` se genera con `Str::uuid()` (UUIDv4, aleatorio) cuando la location no lo trae; es independiente del UUIDv7 del `id`.
+- `qr_seed` se genera automáticamente con `HasUuids::uniqueIds()` (UUIDv7) cuando la location no lo trae; es independiente del `id` y se conserva si se envía explícitamente.
 
 ### Migraciones reescritas
 

@@ -17,7 +17,7 @@ return new class extends Migration
             $table->timestamp('two_factor_confirmed_at')->after('two_factor_recovery_codes')->nullable();
             $table->foreignUuid('organization_unit_id')
                 ->nullable()
-                ->constrained('organization_units')
+                ->constrained()
                 ->cascadeOnDelete();
         });
     }

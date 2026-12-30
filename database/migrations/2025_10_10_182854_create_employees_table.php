@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('employees', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('user_id')->constrained()->onDelete('cascade');
+            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('organization_unit_id')
-                ->constrained('organization_units')
+                ->constrained()
                 ->cascadeOnDelete();
             $table->string('first_name');
             $table->string('last_name');

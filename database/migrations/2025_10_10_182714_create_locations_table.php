@@ -15,7 +15,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('organization_unit_id')
-                ->constrained('organization_units')
+                ->constrained()
                 ->cascadeOnDelete();
             $table->string('name');
             $table->string('address')->nullable();
